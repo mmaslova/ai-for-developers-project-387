@@ -1,8 +1,9 @@
 name: opencode-triage
 
-# Предварительный разбор новых issue. Разбирает только issue владельца
-# репозитория. Issue, которые агент публикует через GITHUB_TOKEN, этот
-# воркфлоу не запускают.
+# Предварительный разбор новых issue. Разбирает только issue доверенных
+# авторов (владелец, участники и коллабораторы). Issue с меткой
+# ready-for-agent, подготовленные скиллами, пропускаются. Issue, которые
+# агент публикует через GITHUB_TOKEN, этот воркфлоу не запускают.
 on:
   issues:
     types: [opened]
@@ -10,12 +11,15 @@ on:
 permissions: {}
 
 concurrency:
-  group: opencode-triage-${{ github.event.issue.number }}
+  group: opencode-triage
   cancel-in-progress: false
 
 jobs:
   triage:
-    if: github.event.issue.user.login == github.repository_owner && github.event.issue.user.type != 'Bot'
+    if: |
+      contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association) &&
+      github.event.issue.user.type != 'Bot' &&
+      !contains(github.event.issue.labels.*.name, 'ready-for-agent')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -52,7 +56,7 @@ jobs:
           set -euo pipefail
           if ! timeout -k 10s 360s opencode run --standalone --auto --archived --format json \
             --model opencode/deepseek-v4.1-flash "
-            Triage issue #$ISSUE_NUMBER in $GITHUB_REPOSITORY.
+            Use the triage skill to triage issue #$ISSUE_NUMBER in $GITHUB_REPOSITORY.
             Read AGENTS.md, then read the issue with gh issue view $ISSUE_NUMBER --comments.
             Check what the application already does. Recommend a category and the next step,
             list unanswered questions and link related issues. Do not change code.

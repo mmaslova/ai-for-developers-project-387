@@ -148,14 +148,22 @@ Workflow создаёт release PR с обновлённой версией в `
 
 Каждое задание ставит Node 24 через `actions/setup-node`, закреплённый `@opencode/cli@2.5.1` и глобальные скиллы
 `mattpocock/skills` в `~/.agents/skills`, затем запускает модель `opencode/deepseek-v4.1-flash` командой
-`opencode run --standalone --auto --archived --format json`. Агент работает только для владельца репозитория.
+`opencode run --standalone --auto --archived --format json`. `opencode.yml` работает только для владельца
+репозитория.
 
 | Воркфлоу | Событие | Назначение | Где смотреть результат |
 | --- | --- | --- | --- |
 | `opencode.yml` | `issue_comment`, `pull_request_review_comment` с командой `/oc` или `/opencode` | Отвечает на комментарий, правит ветку PR или создаёт новый PR | Комментарий в issue/PR, вкладка Actions |
-| `opencode-triage.yml` | `issues` (`opened`) | Разбирает новое issue: категория, следующий шаг, вопросы и связанные issue | Комментарий в issue, вкладка Actions |
+| `opencode-triage.yml` | `issues` (`opened`) | Разбирает новое issue доверенного автора по скиллу `triage`: категория, следующий шаг, вопросы и связанные issue | Комментарий в issue, вкладка Actions |
 | `opencode-review.yml` | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | Проверяет diff и CI, публикует ревью без правки кода | Комментарий в PR, вкладка Actions |
 | `opencode-audit.yml` | `schedule` (`17 9 * * 1`) и `workflow_dispatch` | Ищет TODO, FIXME и HACK и ведёт по ним issue | Issue аудита и summary запуска, вкладка Actions |
+
+`opencode-triage.yml` запускается на `issues` (`opened`) только для доверенных авторов
+(`author_association`: `OWNER`, `MEMBER`, `COLLABORATOR`, кроме ботов). Issue с меткой `ready-for-agent` —
+тикеты, подготовленные скиллами, — пропускаются. В запросе `opencode run` явно указан скилл `triage`;
+задание ограничено 10 минутами, шаг запуска — 7 минутами, команда — 360 секундами. Общая группа
+`concurrency: opencode-triage` с `cancel-in-progress: false` допускает не более одного одновременного
+разбора, остальные запуски ждут в очереди. Результат публикуется комментарием через `GITHUB_TOKEN`.
 
 Для работы нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Комментарии и issue публикуются через
 `GITHUB_TOKEN`, а ветки и PR отправляются токеном `AGENT_GITHUB_TOKEN`; коммиты подписываются как `opencode-agent`.
