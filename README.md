@@ -144,6 +144,22 @@ Workflow создаёт release PR с обновлённой версией в `
 Чтобы workflow мог открывать PR, в настройках репозитория должно быть разрешено создание PR через
 `GITHUB_TOKEN` (Settings → Actions → General → Workflow permissions).
 
+### Агент OpenCode в GitHub Actions
+
+Каждое задание ставит Node 24 через `actions/setup-node`, закреплённый `@opencode/cli@2.5.1` и глобальные скиллы
+`mattpocock/skills` в `~/.agents/skills`, затем запускает модель `opencode/deepseek-v4.1-flash` командой
+`opencode run --standalone --auto --archived --format json`. Агент работает только для владельца репозитория.
+
+| Воркфлоу | Событие | Назначение | Где смотреть результат |
+| --- | --- | --- | --- |
+| `opencode.yml` | `issue_comment`, `pull_request_review_comment` с командой `/oc` или `/opencode` | Отвечает на комментарий, правит ветку PR или создаёт новый PR | Комментарий в issue/PR, вкладка Actions |
+| `opencode-triage.yml` | `issues` (`opened`) | Разбирает новое issue: категория, следующий шаг, вопросы и связанные issue | Комментарий в issue, вкладка Actions |
+| `opencode-review.yml` | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | Проверяет diff и CI, публикует ревью без правки кода | Комментарий в PR, вкладка Actions |
+| `opencode-audit.yml` | `schedule` (`17 9 * * 1`) и `workflow_dispatch` | Ищет TODO, FIXME и HACK и ведёт по ним issue | Issue аудита и summary запуска, вкладка Actions |
+
+Для работы нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Комментарии и issue публикуются через
+`GITHUB_TOKEN`, а ветки и PR отправляются токеном `AGENT_GITHUB_TOKEN`; коммиты подписываются как `opencode-agent`.
+
 ### Ограничения
 
 - Данные хранятся в памяти процесса: перезапуск приложения сбрасывает записи.

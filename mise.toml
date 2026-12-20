@@ -134,7 +134,7 @@ run = "osv-scanner scan --lockfile=frontend/package-lock.json --config=osv-scann
 [tasks.check-actions]
 description = "Lint GitHub Actions workflows (hexlet-check.yml excluded: repo policy forbids editing it)"
 depends = ["contract:check"]
-run = "actionlint -ignore '.github/workflows/hexlet-check.yml' .github/workflows/ci.yml .github/workflows/release-please.yml .github/workflows/docker-image.yml"
+run = "actionlint -ignore '.github/workflows/hexlet-check.yml' .github/workflows/ci.yml .github/workflows/release-please.yml .github/workflows/docker-image.yml .github/workflows/opencode.yml .github/workflows/opencode-triage.yml .github/workflows/opencode-review.yml .github/workflows/opencode-audit.yml"
 
 [tasks.check-jsonschema]
 description = "Validate config files against schemas"
@@ -143,6 +143,10 @@ run = [
   "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/ci.yml",
   "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/release-please.yml",
   "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/docker-image.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/opencode.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/opencode-triage.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/opencode-review.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/opencode-audit.yml",
   "uvx check-jsonschema@0.40.0 --builtin-schema vendor.renovate renovate.json"
 ]
 
