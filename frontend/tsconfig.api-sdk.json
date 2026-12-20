@@ -1,0 +1,13 @@
+{
+  "extends": "./api-sdk/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./api-sdk/src",
+    "outDir": "./api-sdk/dist",
+    "sourceMap": false,
+    "declarationMap": false,
+    "types": ["node"],
+    "skipLibCheck": true
+  },
+  "include": ["./api-sdk/src/**/*.ts"],
+  "exclude": ["./api-sdk/node_modules", "./api-sdk/dist"]
+}

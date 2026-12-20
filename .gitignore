@@ -1,0 +1,12 @@
+# .gitignore
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Tooling
+.mise/
+
+test-results
+playwright-report

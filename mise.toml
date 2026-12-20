@@ -1,0 +1,193 @@
+[tools]
+go = "1.26.12"
+node = "22"
+golangci-lint = "2.16.0"
+hk = "2.17.0"
+betterleaks = "2.0.3"
+osv-scanner = "2.8.0"
+vacuum = "0.43.2"
+typos = "1.53.0"
+rumdl = "0.4.2"
+"github:agent-sh/agnix" = "0.66.2"
+actionlint = "1.7.12"
+uv = "0.14.0"
+
+[tasks.frontend-install]
+description = "Install frontend dependencies and build the generated API SDK"
+run = [
+  "npm --prefix frontend ci",
+  "npm --prefix frontend run build:sdk",
+]
+
+[tasks."contract:install"]
+description = "Install TypeSpec contract toolchain dependencies"
+run = "npm --prefix api/typespec ci"
+
+[tasks."contract:generate"]
+description = "Generate OpenAPI, TypeScript SDK, and Go server types from TypeSpec"
+run = [
+  "npm --prefix api/typespec run compile",
+  "go generate ./internal/api/...",
+]
+
+[tasks."contract:check"]
+description = "Verify generated contract artifacts are up to date"
+depends = ["contract:generate"]
+run = "node scripts/check-contract-drift.mjs"
+
+[tasks.frontend-build-sdk]
+description = "Build the generated TypeScript API SDK for the frontend"
+depends = ["contract:check"]
+run = "npm --prefix frontend run build:sdk"
+
+[tasks."e2e:install"]
+description = "Install Playwright Chromium browser"
+run = "npm --prefix frontend run e2e:install"
+
+[tasks.e2e]
+description = "Run Playwright end-to-end booking scenario"
+depends = ["frontend-build-sdk"]
+run = "npm --prefix frontend run e2e"
+
+[tasks.fmt-go]
+description = "Format Go code"
+run = "gofmt -w ./cmd ./internal"
+
+[tasks.fmt-frontend]
+description = "Format frontend code"
+run = "npm --prefix frontend run format"
+
+[tasks.fix]
+description = "Apply safe autofixes"
+depends = ["fmt-go", "fmt-frontend"]
+
+[tasks.check-go-fmt]
+description = "Check Go formatting"
+depends = ["contract:check"]
+run = "golangci-lint fmt --diff"
+
+[tasks.check-go-vet]
+description = "Run go vet"
+depends = ["contract:check"]
+run = "go vet ./..."
+
+[tasks.check-golangci-lint]
+description = "Run golangci-lint"
+depends = ["contract:check"]
+run = "golangci-lint run ./..."
+
+[tasks.check-go-test]
+description = "Run Go tests"
+depends = ["contract:check"]
+run = "go test ./... -count=1"
+
+[tasks.check-govulncheck]
+description = "Run govulncheck"
+depends = ["contract:check"]
+run = "go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./..."
+
+[tasks.check-frontend-lint]
+description = "Run frontend lint"
+depends = ["contract:check"]
+run = "npm --prefix frontend run lint"
+
+[tasks.check-frontend-format]
+description = "Check frontend formatting"
+depends = ["contract:check"]
+run = "npm --prefix frontend run format:check"
+
+[tasks.check-frontend-types]
+description = "Run frontend type check"
+depends = ["frontend-build-sdk"]
+run = "npm --prefix frontend run typecheck"
+
+[tasks.check-frontend-build]
+description = "Build frontend"
+depends = ["frontend-build-sdk"]
+run = "npm --prefix frontend run build"
+
+[tasks.check-frontend-test]
+description = "Run frontend tests"
+depends = ["frontend-build-sdk"]
+run = "npm --prefix frontend test"
+
+[tasks.check-smoke]
+description = "Run smoke tests (start real server, check /health and live API responses)"
+depends = ["contract:check"]
+run = "go test ./internal/smoke -count=1"
+
+[tasks.check-openapi]
+description = "Lint OpenAPI spec"
+depends = ["contract:check"]
+run = "vacuum lint -d -e api/openapi.yaml"
+
+[tasks.check-secrets]
+description = "Scan for secrets"
+depends = ["contract:check"]
+run = "betterleaks git . --redact --no-color"
+
+[tasks.check-osv]
+description = "Scan dependencies for known vulnerabilities"
+depends = ["contract:check"]
+run = "osv-scanner scan --lockfile=frontend/package-lock.json --config=osv-scanner.toml"
+
+[tasks.check-actions]
+description = "Lint GitHub Actions workflows (hexlet-check.yml excluded: repo policy forbids editing it)"
+depends = ["contract:check"]
+run = "actionlint -ignore '.github/workflows/hexlet-check.yml' .github/workflows/ci.yml .github/workflows/release-please.yml .github/workflows/docker-image.yml"
+
+[tasks.check-jsonschema]
+description = "Validate config files against schemas"
+depends = ["contract:check"]
+run = [
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/ci.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/release-please.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.github-workflows .github/workflows/docker-image.yml",
+  "uvx check-jsonschema@0.40.0 --builtin-schema vendor.renovate renovate.json"
+]
+
+[tasks.check-typos]
+description = "Check spelling"
+depends = ["contract:check"]
+run = "typos"
+
+[tasks.check-rumdl]
+description = "Lint Markdown files"
+depends = ["contract:check"]
+run = "rumdl check ."
+
+[tasks.check-agnix]
+description = "Lint agent configuration files"
+depends = ["contract:check"]
+run = "agnix ."
+
+[tasks.check]
+description = "Run all quality gates"
+depends = [
+  "contract:check",
+  "check-go-fmt",
+  "check-go-vet",
+  "check-golangci-lint",
+  "check-go-test",
+  "check-frontend-lint",
+  "check-frontend-format",
+  "check-frontend-types",
+  "check-frontend-build",
+  "check-frontend-test",
+  "e2e",
+  "check-smoke",
+  "check-openapi",
+  "check-secrets",
+  "check-osv",
+  "check-actions",
+  "check-jsonschema",
+  "check-typos",
+  "check-rumdl",
+  "check-agnix",
+  "check-govulncheck"
+]
+
+
+
+
+

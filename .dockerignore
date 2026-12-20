@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+.mise
+.rumdl_cache
+**/node_modules
+frontend/dist
+frontend/api-sdk/dist
+frontend/test-results
+frontend/playwright-report
+test-results
+playwright-report
+bin
+dist
+*.exe

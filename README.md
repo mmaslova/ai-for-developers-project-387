@@ -1,16 +1,30 @@
-# Календарь звонков (продолжение)
-
+# Календарь звонков
 
 [![hexlet-check](https://github.com/mmaslova/ai-for-developers-project-387/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/mmaslova/ai-for-developers-project-387/actions)
 
-Интегрируйте работу агентов в GitHub проект
+Разработайте совместно с ИИ сервис для бронирования календаря
 
-Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
-Как это должно работать: https://files.hexlet.app/a/2ipc5m
+Учебный проект Хекслета: <https://ru.hexlet.io/programs/ai-for-developers>
+Как это должно работать: <https://files.hexlet.app/a/2ipc5m>
+
+## Источники первого проекта
+
+- Приложение перенесено из проекта [ai-for-developers-project-386][project-386].
+- Исходная спецификация: [issue #23][spec-23] (предыдущая версия — [issue #20][spec-20]) и
+  [описание Хекслета](https://files.hexlet.app/a/2ipc5m).
+- Карта решений: [issue #11][decision-map].
+- Принятые решения, ADR и словарь перенесены в репозиторий: [docs/design/accepted-decisions.md](docs/design/accepted-decisions.md),
+  [docs/adr/](docs/adr/) и [GLOSSARY.md](GLOSSARY.md). Исходные копии: [accepted-decisions.md][source-decisions],
+  [docs/adr/][source-adr] и [GLOSSARY.md][source-glossary].
 
 ## Стек
 
-- Разное
+- Go
+- `net/http` (стандартная библиотека)
+- TypeSpec (`api/typespec/main.tsp`) — источник контракта API
+- `@typespec/openapi3` и `@typespec/http-client-js` — генерация OpenAPI и TypeScript SDK
+- `oapi-codegen` (генерация HTTP-сервера и моделей из OpenAPI)
+- React + TypeScript + Vite + Tailwind CSS (frontend)
 
 ## Установка
 
@@ -19,21 +33,140 @@
 ```bash
 git clone https://github.com/mmaslova/ai-for-developers-project-387.git
 cd ai-for-developers-project-387
+go mod download
+mise run frontend-install
+mise run contract:install
 ```
+
+`mise run frontend-install` устанавливает зависимости frontend и собирает сгенерированный TypeScript SDK.
+`mise run contract:install` устанавливает зависимости TypeSpec-компилятора.
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+### Запуск backend-каркаса
+
+```bash
+go run ./cmd/server
+```
+
+По умолчанию сервер слушает `:8080` (можно переопределить через `PORT`).
+
+Проверка:
+
+```bash
+curl http://localhost:8080/health
+```
+
+### Контракт API и генерация
+
+Контракт API описан в `api/typespec/main.tsp`. Вся цепочка генерируется одной командой:
+
+```bash
+mise run contract:generate
+```
+
+Она выполняет `npm --prefix api/typespec run compile` (TypeSpec → OpenAPI и TypeScript SDK)
+и `go generate ./internal/api/...` (OpenAPI → Go-типы и серверный интерфейс).
+
+Сгенерированные файлы коммитятся в репозиторий и не редактируются вручную:
+
+- `api/openapi.yaml` — OpenAPI-спецификация;
+- `frontend/api-sdk/` — TypeScript SDK (`src/`, `package.json`, `tsconfig.json`), который компилируется
+  в `frontend/api-sdk/dist` командой `npm --prefix frontend run build:sdk`;
+- `internal/api/gen.go` — Go-интерфейс сервера и модели.
+
+`mise run contract:check` (входит в `mise run check`) перегенерирует артефакты и проверяет, что они
+совпадают с закоммиченными. `mise run contract:install` устанавливает зависимости TypeSpec.
+
+### Запуск frontend
+
+```bash
+mise run frontend-install
+npm --prefix frontend run dev
+```
+
+Vite проксирует `/api` на `http://localhost:8080` и убирает префикс `/api`. Страница `/book`
+загружает типы встреч через сгенерированный SDK (`GET /api/meeting-types` → backend `GET /meeting-types`).
+Сборка SDK после изменения контракта: `npm --prefix frontend run build:sdk`.
+
+### Сквозной браузерный сценарий (Playwright)
+
+```bash
+mise run e2e:install
+mise run e2e
+```
+
+`mise run e2e` запускает Playwright-сценарий на реально запущенном приложении: Playwright сам поднимает
+backend (`go run ./cmd/server` на `:8080`) и Vite dev server на `:5173`. Сценарий проверяет создание типа
+встречи владельцем, запись гостя на свободный слот, появление брони на `/owner` и конфликт второго гостя при
+занятом слоте. `mise run e2e` входит в `mise run check`; в CI браузер Chromium устанавливается отдельным шагом.
+
+### Короткий сценарий: от создания типа встречи до появления записи в списке владельца
+
+1. **Владелец создает тип встречи.** В приложении (владелец один, задан заранее) он добавляет тип встречи,
+   указывая идентификатор, название, описание и длительность.
+2. **Гость выбирает тип встречи.** Гость заходит без регистрации, выбирает нужный тип и открывает календарь
+   на ближайшие 14 календарных дней (окно сдвигается со временем; начало — сегодняшний или завтрашний день;
+   часы работы владельца — 09:00–18:00 по Москве).
+3. **Гость бронирует свободный слот.** Слот длится столько, сколько указано в выбранном типе встречи
+   (шаг доступных стартов фиксируется в спецификации). Гость выбирает доступное время старта и записывается на звонок.
+4. **Система фиксирует запись.** Одно и то же время нельзя занять дважды, даже разными типами встреч:
+   пересечения интервалов (включая частичные) запрещены, а следующая встреча может начинаться в момент
+   окончания предыдущей. Эти правила действуют и при двух одновременных запросах.
+5. **Запись появляется у владельца.** Владелец видит новую бронь в общем списке предстоящих встреч всех типов
+   (с типом встречи, временем и данными гостя).
+
+### Деплой (Docker и Railway)
+
+`Dockerfile` собирает единый образ: Go-сервер отдаёт API и собранный frontend на порту из переменной
+`PORT` (по умолчанию `8080`). Локальная сборка и запуск:
+
+```bash
+docker build -t calendar .
+docker run --rm -p 8080:8080 -e PORT=8080 calendar
+```
+
+Проверка: `curl http://localhost:8080/health` вернёт `{"status":"ok"}`, а `http://localhost:8080/`
+откроет приложение. API доступно и по корневым путям (`/meeting-types`), и по префиксу `/api`
+(`/api/meeting-types`), который использует frontend.
+
+При пуше в `main` workflow `.github/workflows/docker-image.yml` собирает тот же образ и публикует его
+в GHCR как `ghcr.io/mmaslova/calendar-booking:<sha>` и `:latest`. Сервис Railway `calendar` в проекте
+`ai-for-developers-project-387` развёрнут из этого образа; `railway.json` задаёт healthcheck `/health`.
+Публичная ссылка: <https://calendar-production-69be4d50.up.railway.app>. Данные хранятся в памяти
+процесса, поэтому перезапуск контейнера на Railway сбрасывает встречи и брони.
+
+### Релизы
+
+Релизы готовятся автоматически через `release-please` (`.github/workflows/release-please.yml`,
+`release-please-config.json`, `.release-please-manifest.json`) по Conventional Commits при пуше в `main`.
+Workflow создаёт release PR с обновлённой версией в `version.txt` и `CHANGELOG.md`; после его merge создаётся GitHub Release.
+Чтобы workflow мог открывать PR, в настройках репозитория должно быть разрешено создание PR через
+`GITHUB_TOKEN` (Settings → Actions → General → Workflow permissions).
+
+### Ограничения
+
+- Данные хранятся в памяти процесса: перезапуск приложения сбрасывает записи.
 
 ---
 
 <details>
 <summary>Автоматические тесты Хекслета</summary>
 
-Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml` — не удаляйте и не переименовывайте ни его, ни репозиторий.
+Тесты запускаются на каждый коммит. За запуск отвечает файл `.github/workflows/hexlet-check.yml`
+— не удаляйте и не переименовывайте ни его, ни репозиторий.
 
 </details>
 
 ## О Хекслете
 
-[Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой, поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+[Хекслет](https://ru.hexlet.io/) — школа программирования: авторские программы обучения с практикой,
+поддержкой наставников и реальными проектами, которые остаются в резюме. Этот репозиторий — один из таких проектов.
+
+[project-386]: https://github.com/mmaslova/ai-for-developers-project-386
+[spec-23]: https://github.com/mmaslova/ai-for-developers-project-386/issues/23
+[spec-20]: https://github.com/mmaslova/ai-for-developers-project-386/issues/20
+[decision-map]: https://github.com/mmaslova/ai-for-developers-project-386/issues/11
+[source-decisions]: https://github.com/mmaslova/ai-for-developers-project-386/blob/main/docs/design/accepted-decisions.md
+[source-adr]: https://github.com/mmaslova/ai-for-developers-project-386/tree/main/docs/adr
+[source-glossary]: https://github.com/mmaslova/ai-for-developers-project-386/blob/main/GLOSSARY.md

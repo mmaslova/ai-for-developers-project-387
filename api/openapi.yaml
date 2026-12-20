@@ -1,0 +1,461 @@
+openapi: 3.0.0
+info:
+  title: Call Booking Calendar API
+  version: 0.1.0
+  description: 'Call booking calendar service: the owner publishes meeting types, guests book available slots.'
+tags: []
+paths:
+  /bookings:
+    post:
+      operationId: createBooking
+      description: Create a booking; server revalidates all rules atomically.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
+  /health:
+    get:
+      operationId: getHealth
+      description: Health check. Stays outside the uniform error format.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /meeting-types:
+    get:
+      operationId: listMeetingTypes
+      description: List meeting types in creation order.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MeetingType'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createMeetingType
+      description: Create a meeting type.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingType'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMeetingTypeRequest'
+  /meeting-types/{meetingTypeId}/slots:
+    get:
+      operationId: getMeetingTypeSlots
+      description: Get slot availability for a meeting type over the current 14-day booking window.
+      parameters:
+        - name: meetingTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotAvailability'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /owner/bookings:
+    get:
+      operationId: listOwnerBookings
+      description: List upcoming bookings for the owner with full booking and flat meeting type fields.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OwnerBooking'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  schemas:
+    Booking:
+      type: object
+      required:
+        - id
+        - meetingTypeId
+        - guestName
+        - guestEmail
+        - startAt
+        - endAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          description: Server-generated unique booking identifier.
+        meetingTypeId:
+          type: string
+          description: Identifier of the booked meeting type.
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Guest name after trim.
+        guestEmail:
+          type: string
+          minLength: 3
+          maxLength: 254
+          description: Guest email after trim; local part, '@' and domain with a dot; max 254 chars; case is preserved.
+        startAt:
+          type: string
+          format: date-time
+          description: Moscow time with +03:00 offset. Client may send any RFC3339 offset.
+        endAt:
+          type: string
+          format: date-time
+          description: Computed by the server as startAt + durationMinutes of the meeting type.
+        createdAt:
+          type: string
+          format: date-time
+          description: Set by the server when the booking is created.
+      description: Stored booking with guest data.
+    CreateBookingRequest:
+      type: object
+      required:
+        - meetingTypeId
+        - guestName
+        - guestEmail
+        - startAt
+      properties:
+        meetingTypeId:
+          type: string
+          description: Identifier of an existing meeting type.
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Guest name; required after trim, 1–100 chars.
+        guestEmail:
+          type: string
+          minLength: 3
+          maxLength: 254
+          description: Guest email; required after trim, local part, '@' and domain with a dot; max 254 chars.
+        startAt:
+          type: string
+          format: date-time
+          description: Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.
+      description: Request to create a booking.
+    CreateMeetingTypeRequest:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$
+          description: "Stable owner-defined identifier: 1–64 chars, Latin letters, digits, '-' or '_', starting with a letter or digit."
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Meeting type name; required after trim, 1–100 chars.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Meeting type description; required after trim, 1–1000 chars.
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 540
+          description: Slot duration in minutes; integer 1–540 inclusive, no requirement to be a multiple of 30.
+      description: Request to create a meeting type.
+    DaySlots:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+          description: Calendar date in YYYY-MM-DD format.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: Candidate slots for this day in chronological order; empty if none fit.
+      description: Slots for one day of the booking window.
+    ErrorCode:
+      type: string
+      enum:
+        - validation_error
+        - meeting_type_not_found
+        - meeting_type_exists
+        - slot_conflict
+        - internal_error
+      description: Machine-readable API error codes.
+    ErrorDetail:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          allOf:
+            - $ref: '#/components/schemas/ErrorCode'
+          description: Stable machine-readable error code.
+        message:
+          type: string
+          description: Human-readable Russian message for the user.
+        fieldErrors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Optional field errors keyed by request field name.
+      description: Uniform error payload used by all endpoints except /health.
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      description: Uniform JSON error envelope.
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+      description: Health check response.
+    MeetingType:
+      type: object
+      required:
+        - id
+        - name
+        - description
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$
+          description: "Stable owner-defined identifier: 1–64 chars, Latin letters, digits, '-' or '_', starting with a letter or digit."
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Meeting type name after trim.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          description: Meeting type description after trim.
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 540
+          description: Slot duration in minutes; 1–540 inclusive, no requirement to be a multiple of 30.
+      description: A published meeting type.
+    OwnerBooking:
+      type: object
+      required:
+        - id
+        - meetingTypeId
+        - guestName
+        - guestEmail
+        - startAt
+        - endAt
+        - createdAt
+        - meetingTypeName
+        - durationMinutes
+      properties:
+        id:
+          type: string
+          description: Server-generated unique booking identifier.
+        meetingTypeId:
+          type: string
+          description: Identifier of the booked meeting type.
+        guestName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Guest name after trim.
+        guestEmail:
+          type: string
+          minLength: 3
+          maxLength: 254
+          description: Guest email after trim; local part, '@' and domain with a dot; max 254 chars; case is preserved.
+        startAt:
+          type: string
+          format: date-time
+          description: Moscow time with +03:00 offset. Client may send any RFC3339 offset.
+        endAt:
+          type: string
+          format: date-time
+          description: Computed by the server as startAt + durationMinutes of the meeting type.
+        createdAt:
+          type: string
+          format: date-time
+          description: Set by the server when the booking is created.
+        meetingTypeName:
+          type: string
+          description: Name of the related meeting type.
+        durationMinutes:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 540
+          description: Duration of the related meeting type in minutes.
+      description: 'Owner-facing booking list item: full booking fields plus flat meeting type fields.'
+    Slot:
+      type: object
+      required:
+        - startAt
+        - endAt
+        - status
+      properties:
+        startAt:
+          type: string
+          format: date-time
+          description: Start in RFC3339 with Moscow offset +03:00.
+        endAt:
+          type: string
+          format: date-time
+          description: End computed as startAt + durationMinutes, in RFC3339 with Moscow offset +03:00.
+        status:
+          allOf:
+            - $ref: '#/components/schemas/SlotStatus'
+          description: Availability status computed by the server.
+      description: A candidate slot for a meeting type.
+    SlotAvailability:
+      type: object
+      required:
+        - meetingTypeId
+        - windowStart
+        - windowEnd
+        - timezone
+        - days
+      properties:
+        meetingTypeId:
+          type: string
+          description: Identifier of the requested meeting type.
+        windowStart:
+          type: string
+          format: date
+          description: First day of the 14-day booking window in YYYY-MM-DD format.
+        windowEnd:
+          type: string
+          format: date
+          description: Last day of the 14-day booking window in YYYY-MM-DD format.
+        timezone:
+          type: string
+          enum:
+            - Europe/Moscow
+          description: Timezone used for the booking window and slot times.
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/DaySlots'
+          description: 14 days in chronological order, including weekends and holidays.
+      description: Slot availability for a meeting type over the current 14-day booking window.
+    SlotStatus:
+      type: string
+      enum:
+        - available
+        - booked
+      description: Slot availability status.

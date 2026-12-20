@@ -1,0 +1,17 @@
+{
+  "name": "api-typespec",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compile": "tsp compile .",
+    "compile:openapi": "tsp compile . --emit=@typespec/openapi3",
+    "compile:sdk": "tsp compile . --emit=@typespec/http-client-js"
+  },
+  "devDependencies": {
+    "@typespec/compiler": "^1.19.0",
+    "@typespec/http": "^1.19.0",
+    "@typespec/openapi": "^1.19.0",
+    "@typespec/http-client-js": "^0.16.5",
+    "@typespec/openapi3": "^1.19.0"
+  }
+}

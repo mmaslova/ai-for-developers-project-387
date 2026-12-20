@@ -1,0 +1,77 @@
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
+
+local go_fmt = new Step {
+  glob = List("**/*.go")
+  exclude = List("internal/api/gen.go")
+  check = "gofmt -l {{files}}"
+  fix = "gofmt -w {{files}}"
+}
+
+local go_vet = new Step {
+  glob = List("**/*.go")
+  check = "go vet ./..."
+}
+
+local frontend_oxlint = new Step {
+  glob = List("frontend/src/**/*.{ts,tsx,js,jsx}")
+  check = "cd frontend && npx oxlint"
+  fix = "cd frontend && npx oxlint --fix"
+}
+
+local frontend_oxfmt = new Step {
+  glob = List("frontend/src/**/*.{ts,tsx,js,jsx,css,json}")
+  check = "cd frontend && npx oxfmt --check ."
+  fix = "cd frontend && npx oxfmt --write ."
+}
+
+local typos_check = new Step {
+  check = "typos"
+}
+
+local actions_lint = new Step {
+  glob = List(".github/workflows/*.yml", ".github/workflows/*.yaml")
+  // hexlet-check.yml is service-owned and must not be edited in this repo.
+  check = "actionlint -ignore '.github/workflows/hexlet-check.yml' .github/workflows/ci.yml"
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps {
+      ["go-fmt"] = go_fmt
+      ["frontend-oxlint"] = frontend_oxlint
+      ["frontend-oxfmt"] = frontend_oxfmt
+      ["typos"] = typos_check
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["go-fmt"] = go_fmt
+      ["go-vet"] = go_vet
+      ["frontend-oxlint"] = frontend_oxlint
+      ["frontend-oxfmt"] = frontend_oxfmt
+      ["actions"] = actions_lint
+      ["typos"] = typos_check
+    }
+  }
+  ["check"] {
+    steps {
+      ["go-fmt"] = go_fmt
+      ["go-vet"] = go_vet
+      ["frontend-oxlint"] = frontend_oxlint
+      ["frontend-oxfmt"] = frontend_oxfmt
+      ["actions"] = actions_lint
+      ["typos"] = typos_check
+    }
+  }
+  ["fix"] {
+    fix = true
+    steps {
+      ["go-fmt"] = go_fmt
+      ["frontend-oxlint"] = frontend_oxlint
+      ["frontend-oxfmt"] = frontend_oxfmt
+    }
+  }
+}

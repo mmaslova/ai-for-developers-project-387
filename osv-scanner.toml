@@ -1,0 +1,9 @@
+# Ignore advisories that are not actionable in this repo's dependency set yet.
+# Review on: 2026-06-19 (remove entries once dependencies are updated).
+# NOTE: keep narrow; do not ignore whole ecosystems.
+
+# Example format (kept commented until a real baseline is needed):
+# [[IgnoredVulns]]
+# id = "GO-YYYY-NNNN"
+# reason = "transitive; no fixed version compatible with current toolchain"
+# ignoreUntil = 2026-06-19

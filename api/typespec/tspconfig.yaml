@@ -1,0 +1,12 @@
+emit:
+  - "@typespec/openapi3"
+  - "@typespec/http-client-js"
+options:
+  "@typespec/openapi3":
+    emitter-output-dir: "{project-root}/.."
+    output-file: openapi.yaml
+    file-type: yaml
+    new-line: lf
+  "@typespec/http-client-js":
+    emitter-output-dir: "{project-root}/../../frontend/api-sdk"
+    package-name: "@calendar/api-sdk"
