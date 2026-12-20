@@ -165,6 +165,7 @@ describe("Страница владельца", () => {
               durationMinutes: 60,
               guestName: "Анна",
               guestEmail: "anna@example.com",
+              topic: "Обсудить проект",
               startAt: "2026-03-11T10:00:00+03:00",
               endAt: "2026-03-11T11:00:00+03:00",
               createdAt: "2026-03-10T08:30:00+03:00",
@@ -191,6 +192,8 @@ describe("Страница владельца", () => {
 
     expect(await screen.findByText("Гость: Анна (anna@example.com)")).toBeInTheDocument();
     expect(screen.getByText("Гость: Борис (boris@example.com)")).toBeInTheDocument();
+    expect(screen.getByText(/Тема встречи:/)).toHaveTextContent("Обсудить проект");
+    expect(screen.getAllByText(/Тема встречи:/)).toHaveLength(1);
     expect(screen.queryByText("Пока нет записей.")).not.toBeInTheDocument();
     expect(screen.getAllByText("Глубокий разбор")).toHaveLength(3);
     expect(screen.getAllByText("60 мин").length).toBeGreaterThanOrEqual(2);

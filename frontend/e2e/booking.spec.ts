@@ -41,6 +41,7 @@ test("владелец создаёт тип встречи, гость брон
   await availableSlot.click();
   await guest1.getByLabel("Имя").fill("Анна");
   await guest1.getByLabel("Email").fill("anna@example.com");
+  await guest1.getByLabel("Тема встречи").fill("Обсудить проект");
 
   // Второй гость заранее открывает тот же слот (пока он ещё доступен).
   await guest2.goto("/book");
@@ -56,11 +57,13 @@ test("владелец создаёт тип встречи, гость брон
   await guest1.getByRole("button", { name: "Записаться" }).click();
   await expect(guest1.getByRole("heading", { name: "Вы записаны" })).toBeVisible();
   await expect(guest1.getByText(/Тип встречи:/)).toContainText("Знакомство E2E");
+  await expect(guest1.getByText(/Тема встречи:/)).toContainText("Обсудить проект");
   await expect(guest1.getByText(/Анна \(anna@example.com\)/)).toBeVisible();
 
   // Бронь появляется на странице владельца.
   await ownerPage.goto("/owner");
   await expect(ownerPage.getByText("Гость: Анна (anna@example.com)")).toBeVisible();
+  await expect(ownerPage.getByText(/Тема встречи:/)).toContainText("Обсудить проект");
   await expect(ownerPage.getByText("Гость: Борис (boris@example.com)")).toHaveCount(0);
 
   // Второй гость пытается занять тот же слот и получает понятный конфликт.

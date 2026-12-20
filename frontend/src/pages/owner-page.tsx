@@ -373,6 +373,11 @@ export function OwnerPage() {
                     <p className="mt-1.5 text-xs text-[#475569]">
                       Гость: {booking.guestName} ({booking.guestEmail})
                     </p>
+                    {booking.topic ? (
+                      <p className="mt-1 text-xs text-[#475569]">
+                        Тема встречи: <span className="font-semibold">{booking.topic}</span>
+                      </p>
+                    ) : null}
                   </div>
                 ))}
               </div>

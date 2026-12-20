@@ -191,6 +191,7 @@ type createBookingRaw struct {
 	MeetingTypeID *string         `json:"meetingTypeId"`
 	GuestName     *string         `json:"guestName"`
 	GuestEmail    *string         `json:"guestEmail"`
+	Topic         *string         `json:"topic"`
 	StartAt       json.RawMessage `json:"startAt"`
 }
 
@@ -201,12 +202,20 @@ func derefString(value *string) string {
 	return *value
 }
 
+func optionalString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}
+
 func bookingFromDomain(b domain.Booking) Booking {
 	return Booking{
 		Id:            b.ID,
 		MeetingTypeId: b.MeetingTypeID,
 		GuestName:     b.GuestName,
 		GuestEmail:    b.GuestEmail,
+		Topic:         optionalString(b.Topic),
 		StartAt:       domain.ToMoscow(b.StartAt),
 		EndAt:         domain.ToMoscow(b.EndAt),
 		CreatedAt:     domain.ToMoscow(b.CreatedAt),
@@ -226,9 +235,10 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		fieldErrors["meetingTypeId"] = "Укажите тип встречи."
 	}
 
-	guestName, guestEmail, guestErrors := domain.ValidateBookingGuest(domain.BookingGuestInput{
+	guestName, guestEmail, topic, guestErrors := domain.ValidateBookingGuest(domain.BookingGuestInput{
 		GuestName:  derefString(req.GuestName),
 		GuestEmail: derefString(req.GuestEmail),
+		Topic:      derefString(req.Topic),
 	})
 	for field, message := range guestErrors {
 		fieldErrors[field] = message
@@ -280,6 +290,7 @@ func (s *Server) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		MeetingTypeID: mt.ID,
 		GuestName:     guestName,
 		GuestEmail:    guestEmail,
+		Topic:         topic,
 		StartAt:       normalizedStart,
 		EndAt:         endAt,
 		CreatedAt:     createdAt,
@@ -313,6 +324,7 @@ func (s *Server) ListOwnerBookings(w http.ResponseWriter, _ *http.Request) {
 			DurationMinutes: int32(meetingType.DurationMinutes),
 			GuestName:       booking.GuestName,
 			GuestEmail:      booking.GuestEmail,
+			Topic:           optionalString(booking.Topic),
 			StartAt:         domain.ToMoscow(booking.StartAt),
 			EndAt:           domain.ToMoscow(booking.EndAt),
 			CreatedAt:       domain.ToMoscow(booking.CreatedAt),

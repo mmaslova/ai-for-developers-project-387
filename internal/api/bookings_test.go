@@ -12,12 +12,20 @@ import (
 )
 
 func createBookingPayload(meetingTypeID, guestName, guestEmail, startAt string) []byte {
-	body, _ := json.Marshal(map[string]any{
+	return createBookingPayloadWithTopic(meetingTypeID, guestName, guestEmail, startAt, nil)
+}
+
+func createBookingPayloadWithTopic(meetingTypeID, guestName, guestEmail, startAt string, topic *string) []byte {
+	payload := map[string]any{
 		"meetingTypeId": meetingTypeID,
 		"guestName":     guestName,
 		"guestEmail":    guestEmail,
 		"startAt":       startAt,
-	})
+	}
+	if topic != nil {
+		payload["topic"] = *topic
+	}
+	body, _ := json.Marshal(payload)
 	return body
 }
 
@@ -72,6 +80,101 @@ func TestCreateBookingSuccess(t *testing.T) {
 	if got := booked.CreatedAt.Format(time.RFC3339); got != "2026-03-10T10:00:00+03:00" {
 		t.Fatalf("createdAt = %q, want 2026-03-10T10:00:00+03:00", got)
 	}
+}
+
+func TestCreateBookingOptionalTopic(t *testing.T) {
+	now := time.Date(2026, 3, 10, 10, 0, 0, 0, msk)
+	validTopic200 := strings.Repeat("я", 200)
+	invalidTopic201 := strings.Repeat("я", 201)
+
+	t.Run("trimmed topic is stored and returned", func(t *testing.T) {
+		handler := newHandlerWithClock(now)
+		createTypeForSlots(t, handler, "intro", 30)
+		topic := "  Обсудить проект  "
+		rec := doRequest(t, handler, http.MethodPost, "/bookings",
+			createBookingPayloadWithTopic("intro", "Гость", "guest@example.com", "2026-03-11T10:00:00+03:00", &topic))
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("status = %d, want %d (body=%s)", rec.Code, http.StatusCreated, rec.Body.String())
+		}
+		var booked api.Booking
+		if err := json.Unmarshal(rec.Body.Bytes(), &booked); err != nil {
+			t.Fatalf("decode booking: %v", err)
+		}
+		if booked.Topic == nil || *booked.Topic != "Обсудить проект" {
+			t.Fatalf("topic = %v, want trimmed Обсудить проект", booked.Topic)
+		}
+
+		listRec := doRequest(t, handler, http.MethodGet, "/owner/bookings", nil)
+		var ownerBookings []api.OwnerBooking
+		if err := json.Unmarshal(listRec.Body.Bytes(), &ownerBookings); err != nil {
+			t.Fatalf("decode owner bookings: %v", err)
+		}
+		if len(ownerBookings) != 1 || ownerBookings[0].Topic == nil || *ownerBookings[0].Topic != "Обсудить проект" {
+			t.Fatalf("owner bookings topic = %+v, want Обсудить проект", ownerBookings)
+		}
+	})
+
+	for _, tc := range []struct {
+		name  string
+		topic *string
+	}{
+		{name: "omitted topic"},
+		{name: "blank topic", topic: func() *string { s := "   "; return &s }()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := newHandlerWithClock(now)
+			createTypeForSlots(t, handler, "intro", 30)
+			rec := doRequest(t, handler, http.MethodPost, "/bookings",
+				createBookingPayloadWithTopic("intro", "Гость", "guest@example.com", "2026-03-11T10:00:00+03:00", tc.topic))
+			if rec.Code != http.StatusCreated {
+				t.Fatalf("status = %d, want %d (body=%s)", rec.Code, http.StatusCreated, rec.Body.String())
+			}
+			var raw map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+				t.Fatalf("decode raw: %v", err)
+			}
+			if _, exists := raw["topic"]; exists {
+				t.Fatalf("POST /bookings response must omit topic when not provided: %s", rec.Body.String())
+			}
+			listRec := doRequest(t, handler, http.MethodGet, "/owner/bookings", nil)
+			var ownerRaw []map[string]any
+			if err := json.Unmarshal(listRec.Body.Bytes(), &ownerRaw); err != nil {
+				t.Fatalf("decode owner bookings: %v", err)
+			}
+			if len(ownerRaw) != 1 {
+				t.Fatalf("owner bookings = %s, want 1 item", listRec.Body.String())
+			}
+			if _, exists := ownerRaw[0]["topic"]; exists {
+				t.Fatalf("owner bookings must omit topic when not provided: %s", listRec.Body.String())
+			}
+		})
+	}
+
+	t.Run("topic length validation", func(t *testing.T) {
+		handler := newHandlerWithClock(now)
+		createTypeForSlots(t, handler, "intro", 30)
+		rec := doRequest(t, handler, http.MethodPost, "/bookings",
+			createBookingPayloadWithTopic("intro", "Гость", "guest@example.com", "2026-03-11T10:00:00+03:00", &invalidTopic201))
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want %d (body=%s)", rec.Code, http.StatusBadRequest, rec.Body.String())
+		}
+		envelope := decodeErrorEnvelope(t, rec)
+		if envelope.Error.Code != api.ValidationError {
+			t.Fatalf("error.code = %q, want %q", envelope.Error.Code, api.ValidationError)
+		}
+		if envelope.Error.FieldErrors == nil {
+			t.Fatalf("fieldErrors is missing: %s", rec.Body.String())
+		}
+		if _, ok := (*envelope.Error.FieldErrors)["topic"]; !ok {
+			t.Fatalf("fieldErrors = %+v, want key topic", *envelope.Error.FieldErrors)
+		}
+
+		rec = doRequest(t, handler, http.MethodPost, "/bookings",
+			createBookingPayloadWithTopic("intro", "Гость", "guest@example.com", "2026-03-11T10:00:00+03:00", &validTopic200))
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("boundary topic status = %d, want %d (body=%s)", rec.Code, http.StatusCreated, rec.Body.String())
+		}
+	})
 }
 
 func TestCreateBookingAcceptsAnyOffset(t *testing.T) {

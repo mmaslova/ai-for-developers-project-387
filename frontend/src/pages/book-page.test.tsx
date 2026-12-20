@@ -251,13 +251,16 @@ async function openGuestForm() {
   fireEvent.click(await screen.findByRole("button", { name: "09:00–09:30" }));
 }
 
-function fillGuestForm(name = "Анна", email = "anna@example.com") {
+function fillGuestForm(name = "Анна", email = "anna@example.com", topic?: string) {
   fireEvent.change(screen.getByLabelText("Имя"), { target: { value: name } });
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
+  if (topic !== undefined) {
+    fireEvent.change(screen.getByLabelText("Тема встречи"), { target: { value: topic } });
+  }
 }
 
 describe("Создание брони на /book", () => {
-  it("отправляет имя и email, блокирует кнопку и показывает подтверждение", async () => {
+  it("отправляет имя, email и необязательную тему, блокирует кнопку и показывает подтверждение", async () => {
     let resolveBooking: (response: Response) => void = () => {};
     const bookingPromise = new Promise<Response>((resolve) => {
       resolveBooking = resolve;
@@ -276,6 +279,7 @@ describe("Создание брони на /book", () => {
           meetingTypeId: "intro-call",
           guestName: "Анна",
           guestEmail: "anna@example.com",
+          topic: "Обсудить проект",
           startAt: "2026-03-10T09:00:00+03:00",
         });
         return bookingPromise;
@@ -287,19 +291,46 @@ describe("Создание брони на /book", () => {
     await openGuestForm();
     expect(screen.getByRole("heading", { name: "3. Ваши данные" })).toBeInTheDocument();
     expect(screen.getByText(/09:00–09:30 \(Москва\)/)).toBeInTheDocument();
-    fillGuestForm();
+    fillGuestForm("Анна", "anna@example.com", "Обсудить проект");
     fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
 
     const submitButton = screen.getByRole("button", { name: "Отправка..." });
     expect(submitButton).toBeDisabled();
-    resolveBooking(jsonResponse(bookingResponse(), 201));
+    resolveBooking(jsonResponse(bookingResponse({ topic: "Обсудить проект" }), 201));
 
     expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
     expect(screen.getByText(/Тип встречи:/)).toHaveTextContent("Созвон 30 минут");
+    expect(screen.getByText(/Тема встречи:/)).toHaveTextContent("Обсудить проект");
     expect(screen.getByText(/10 марта 2026/)).toBeInTheDocument();
     expect(screen.getByText(/09:00–09:30/)).toBeInTheDocument();
     expect(screen.getByText(/Анна \(anna@example.com\)/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Записаться" })).not.toBeInTheDocument();
+  });
+
+  it("не отправляет пустую тему и не показывает её в подтверждении", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+        expect(payload).not.toHaveProperty("topic");
+        return Promise.resolve(jsonResponse(bookingResponse(), 201));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillGuestForm("Анна", "anna@example.com", "   ");
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
+    expect(screen.queryByText(/Тема встречи:/)).not.toBeInTheDocument();
   });
 
   it("показывает fieldErrors под полями гостя", async () => {
@@ -321,6 +352,7 @@ describe("Создание брони на /book", () => {
                 fieldErrors: {
                   guestName: "Укажите имя гостя.",
                   guestEmail: "Укажите корректный email (например, name@example.com).",
+                  topic: "Тема встречи должна быть не длиннее 200 символов.",
                 },
               },
             },
@@ -340,9 +372,13 @@ describe("Создание брони на /book", () => {
     expect(
       screen.getByText("Укажите корректный email (например, name@example.com)."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("Тема встречи должна быть не длиннее 200 символов."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Проверьте заполнение полей.");
     expect(screen.getByLabelText("Имя")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Тема встречи")).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("button", { name: "Записаться" })).toBeEnabled();
   });
 

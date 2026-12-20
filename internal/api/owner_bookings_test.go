@@ -18,8 +18,13 @@ func createMeetingTypeNamed(t *testing.T, handler http.Handler, id, name string,
 
 func createBookingOK(t *testing.T, handler http.Handler, meetingTypeID, guestName, guestEmail, startAt string) api.Booking {
 	t.Helper()
+	return createBookingWithTopicOK(t, handler, meetingTypeID, guestName, guestEmail, startAt, nil)
+}
+
+func createBookingWithTopicOK(t *testing.T, handler http.Handler, meetingTypeID, guestName, guestEmail, startAt string, topic *string) api.Booking {
+	t.Helper()
 	rec := doRequest(t, handler, http.MethodPost, "/bookings",
-		createBookingPayload(meetingTypeID, guestName, guestEmail, startAt))
+		createBookingPayloadWithTopic(meetingTypeID, guestName, guestEmail, startAt, topic))
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("create booking %s: status = %d, want %d (body=%s)", startAt, rec.Code, http.StatusCreated, rec.Body.String())
 	}
@@ -71,7 +76,8 @@ func TestOwnerBookingsFiltersSortsAndIncludesFlatFields(t *testing.T) {
 
 	running := createBookingOK(t, handler, "intro", "  Сейчас идёт  ", " now@Example.com ", "2026-03-10T10:30:00+03:00")
 	later := createBookingOK(t, handler, "intro", "Позже", "later@example.com", "2026-03-11T12:00:00+03:00")
-	morning := createBookingOK(t, handler, "deep", "Утро", "morning@example.com", "2026-03-11T10:00:00+03:00")
+	topic := "Тема для утренней встречи"
+	morning := createBookingWithTopicOK(t, handler, "deep", "Утро", "morning@example.com", "2026-03-11T10:00:00+03:00", &topic)
 	middle := createBookingOK(t, handler, "intro", "Середина", "middle@example.com", "2026-03-11T11:00:00+03:00")
 
 	// During the first booking: it is included even though it has already started.
@@ -99,6 +105,12 @@ func TestOwnerBookingsFiltersSortsAndIncludesFlatFields(t *testing.T) {
 	}
 	if deepBooking.GuestName != "Утро" || deepBooking.GuestEmail != "morning@example.com" {
 		t.Fatalf("guest fields = %q / %q", deepBooking.GuestName, deepBooking.GuestEmail)
+	}
+	if deepBooking.Topic == nil || *deepBooking.Topic != "Тема для утренней встречи" {
+		t.Fatalf("topic = %v, want Тема для утренней встречи", deepBooking.Topic)
+	}
+	if bookings[2].Id != middle.Id || bookings[2].Topic != nil {
+		t.Fatalf("middle booking = %+v, want no topic and order preserved", bookings[2])
 	}
 	if got := deepBooking.StartAt.Format(time.RFC3339); got != "2026-03-11T10:00:00+03:00" {
 		t.Fatalf("startAt = %q", got)

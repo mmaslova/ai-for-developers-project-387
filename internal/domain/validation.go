@@ -72,6 +72,7 @@ func ValidateMeetingType(in MeetingTypeInput) (MeetingType, map[string]string) {
 type BookingGuestInput struct {
 	GuestName  string
 	GuestEmail string
+	Topic      string
 }
 
 func validateGuestEmail(email string) bool {
@@ -94,8 +95,8 @@ func validateGuestEmail(email string) bool {
 	return true
 }
 
-// ValidateBookingGuest validates and normalizes guest name and email.
-func ValidateBookingGuest(in BookingGuestInput) (string, string, map[string]string) {
+// ValidateBookingGuest validates and normalizes guest name, email, and optional topic.
+func ValidateBookingGuest(in BookingGuestInput) (string, string, string, map[string]string) {
 	fieldErrors := make(map[string]string)
 
 	name := strings.TrimSpace(in.GuestName)
@@ -114,8 +115,13 @@ func ValidateBookingGuest(in BookingGuestInput) (string, string, map[string]stri
 		fieldErrors["guestEmail"] = "Укажите корректный email (например, name@example.com)."
 	}
 
-	if len(fieldErrors) > 0 {
-		return "", "", fieldErrors
+	topic := strings.TrimSpace(in.Topic)
+	if utf8.RuneCountInString(topic) > MaxTopicLen {
+		fieldErrors["topic"] = "Тема встречи должна быть не длиннее 200 символов."
 	}
-	return name, email, nil
+
+	if len(fieldErrors) > 0 {
+		return "", "", "", fieldErrors
+	}
+	return name, email, topic, nil
 }

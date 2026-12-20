@@ -38,8 +38,8 @@
   The `@` alias points to `frontend/src`.
 - `frontend/src/lib/api.ts` wraps the generated `@calendar/api-sdk` client and calls `/api/...`; the Vite dev server
   proxies `/api` to `http://localhost:8080` and strips the prefix (`frontend/vite.config.ts`). `/book` loads meeting
-  types and slots via the generated SDK and submits bookings; `/owner` creates meeting types and lists upcoming
-  bookings from `GET /owner/bookings`.
+  types and slots via the generated SDK and submits bookings (name, email, optional meeting topic); `/owner` creates
+  meeting types and lists upcoming bookings from `GET /owner/bookings`.
 - UI routes: `/` (static home), `/book`, `/owner`; `/home` redirects to `/`; unknown paths render the 404 page
   in the shared layout.
 

@@ -39,6 +39,7 @@ export function BookPage() {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
+  const [topic, setTopic] = useState("");
   const [guestFieldErrors, setGuestFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -126,6 +127,7 @@ export function BookPage() {
         meetingTypeId: selectedTypeId,
         guestName,
         guestEmail,
+        ...(topic.trim() ? { topic } : {}),
         startAt: selectedSlot.startAt,
       });
       const meetingType = meetingTypes.find((item) => item.id === selectedTypeId);
@@ -133,6 +135,7 @@ export function BookPage() {
         booking,
         meetingTypeName: meetingType?.name ?? selectedTypeId,
       });
+      setTopic("");
       setSelectedSlot(null);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -257,6 +260,11 @@ export function BookPage() {
               <p>
                 Тип встречи: <span className="font-semibold">{confirmation.meetingTypeName}</span>
               </p>
+              {confirmation.booking.topic ? (
+                <p>
+                  Тема встречи: <span className="font-semibold">{confirmation.booking.topic}</span>
+                </p>
+              ) : null}
               <p>
                 Время:{" "}
                 <span className="font-semibold">
@@ -457,6 +465,23 @@ export function BookPage() {
                         </p>
                       ) : null}
                     </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="topic">Тема встречи</Label>
+                    <Input
+                      id="topic"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      placeholder="Необязательно: например, обсудить проект"
+                      aria-invalid={Boolean(guestFieldErrors.topic)}
+                      aria-describedby={guestFieldErrors.topic ? "topic-error" : undefined}
+                      disabled={submitting}
+                    />
+                    {guestFieldErrors.topic ? (
+                      <p id="topic-error" className="text-[11px] text-[#991b1b]">
+                        {guestFieldErrors.topic}
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-[11px] text-[#64748b]">
