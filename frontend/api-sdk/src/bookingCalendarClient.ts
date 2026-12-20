@@ -125,7 +125,7 @@ export class MeetingTypesClient {
     return createMeetingType(this.#context, body, options);
   };
   /**
-   * Get slot availability for a meeting type over the current 14-day booking
+   * Get slot availability for a meeting type over the current 30-day booking
    * window.
    *
    * @param {string} meetingTypeId

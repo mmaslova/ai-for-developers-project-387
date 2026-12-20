@@ -183,7 +183,7 @@ func TestAPIResponsesSmoke(t *testing.T) {
 		t.Fatalf("decode GET slots: %v (body=%s)", err, body)
 	}
 	if slots.MeetingTypeID != "smoke-call" || slots.Timezone != "Europe/Moscow" ||
-		slots.WindowStart == "" || slots.WindowEnd == "" || len(slots.Days) != 14 {
+		slots.WindowStart == "" || slots.WindowEnd == "" || len(slots.Days) != 30 {
 		t.Fatalf("slots response = %+v", slots)
 	}
 }

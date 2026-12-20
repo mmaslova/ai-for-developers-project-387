@@ -74,7 +74,7 @@ type CreateBookingRequest struct {
 	// MeetingTypeId Identifier of an existing meeting type.
 	MeetingTypeId string `json:"meetingTypeId"`
 
-	// StartAt Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.
+	// StartAt Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 30-day booking window and be strictly in the future.
 	StartAt time.Time `json:"startAt"`
 }
 
@@ -188,9 +188,9 @@ type Slot struct {
 	Status SlotStatus `json:"status"`
 }
 
-// SlotAvailability Slot availability for a meeting type over the current 14-day booking window.
+// SlotAvailability Slot availability for a meeting type over the current 30-day booking window.
 type SlotAvailability struct {
-	// Days 14 days in chronological order, including weekends and holidays.
+	// Days 30 days in chronological order, including weekends and holidays.
 	Days []DaySlots `json:"days"`
 
 	// MeetingTypeId Identifier of the requested meeting type.
@@ -199,10 +199,10 @@ type SlotAvailability struct {
 	// Timezone Timezone used for the booking window and slot times.
 	Timezone SlotAvailabilityTimezone `json:"timezone"`
 
-	// WindowEnd Last day of the 14-day booking window in YYYY-MM-DD format.
+	// WindowEnd Last day of the 30-day booking window in YYYY-MM-DD format.
 	WindowEnd openapi_types.Date `json:"windowEnd"`
 
-	// WindowStart First day of the 14-day booking window in YYYY-MM-DD format.
+	// WindowStart First day of the 30-day booking window in YYYY-MM-DD format.
 	WindowStart openapi_types.Date `json:"windowStart"`
 }
 

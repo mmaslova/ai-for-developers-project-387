@@ -55,7 +55,7 @@
 ## Domain constraints
 
 - Single predefined owner; no auth, personal accounts, or external calendar integrations.
-- Booking window: 14 calendar days; working hours 09:00-18:00 Moscow; slot length matches the chosen meeting type.
+- Booking window: 30 calendar days (today..today+29); working hours 09:00-18:00 Moscow; slot length matches the chosen meeting type.
 - Time intervals must never overlap, including different meeting types and concurrent requests; adjacent meetings are allowed.
 - Data is in memory: restarting the process discards meeting types and bookings.
 

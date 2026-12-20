@@ -114,7 +114,7 @@ model CreateBookingRequest {
   @maxLength(254)
   guestEmail: string;
 
-  @doc("Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.")
+  @doc("Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 30-day booking window and be strictly in the future.")
   startAt: offsetDateTime;
 }
 
@@ -145,21 +145,21 @@ model DaySlots {
   slots: Slot[];
 }
 
-@doc("Slot availability for a meeting type over the current 14-day booking window.")
+@doc("Slot availability for a meeting type over the current 30-day booking window.")
 model SlotAvailability {
   @doc("Identifier of the requested meeting type.")
   meetingTypeId: string;
 
-  @doc("First day of the 14-day booking window in YYYY-MM-DD format.")
+  @doc("First day of the 30-day booking window in YYYY-MM-DD format.")
   windowStart: plainDate;
 
-  @doc("Last day of the 14-day booking window in YYYY-MM-DD format.")
+  @doc("Last day of the 30-day booking window in YYYY-MM-DD format.")
   windowEnd: plainDate;
 
   @doc("Timezone used for the booking window and slot times.")
   timezone: "Europe/Moscow";
 
-  @doc("14 days in chronological order, including weekends and holidays.")
+  @doc("30 days in chronological order, including weekends and holidays.")
   days: DaySlots[];
 }
 
@@ -268,7 +268,7 @@ namespace MeetingTypes {
   @route("/{meetingTypeId}/slots")
   @get
   @operationId("getMeetingTypeSlots")
-  @doc("Get slot availability for a meeting type over the current 14-day booking window.")
+  @doc("Get slot availability for a meeting type over the current 30-day booking window.")
   op getMeetingTypeSlots(
     @path meetingTypeId: string,
   ): SlotAvailabilityResponse | MeetingTypeNotFoundResponse | InternalErrorResponse;

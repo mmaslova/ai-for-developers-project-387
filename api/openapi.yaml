@@ -117,7 +117,7 @@ paths:
   /meeting-types/{meetingTypeId}/slots:
     get:
       operationId: getMeetingTypeSlots
-      description: Get slot availability for a meeting type over the current 14-day booking window.
+      description: Get slot availability for a meeting type over the current 30-day booking window.
       parameters:
         - name: meetingTypeId
           in: path
@@ -229,7 +229,7 @@ components:
         startAt:
           type: string
           format: date-time
-          description: Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.
+          description: Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 30-day booking window and be strictly in the future.
       description: Request to create a booking.
     CreateMeetingTypeRequest:
       type: object
@@ -437,11 +437,11 @@ components:
         windowStart:
           type: string
           format: date
-          description: First day of the 14-day booking window in YYYY-MM-DD format.
+          description: First day of the 30-day booking window in YYYY-MM-DD format.
         windowEnd:
           type: string
           format: date
-          description: Last day of the 14-day booking window in YYYY-MM-DD format.
+          description: Last day of the 30-day booking window in YYYY-MM-DD format.
         timezone:
           type: string
           enum:
@@ -451,8 +451,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DaySlots'
-          description: 14 days in chronological order, including weekends and holidays.
-      description: Slot availability for a meeting type over the current 14-day booking window.
+          description: 30 days in chronological order, including weekends and holidays.
+      description: Slot availability for a meeting type over the current 30-day booking window.
     SlotStatus:
       type: string
       enum:

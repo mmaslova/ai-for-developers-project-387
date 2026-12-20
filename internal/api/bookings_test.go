@@ -246,7 +246,7 @@ func TestCreateBookingStartAtValidation(t *testing.T) {
 		{name: "invalid format", startAt: "not-a-date"},
 		{name: "date without timezone", startAt: "2026-03-11T10:00:00"},
 		{name: "before window", startAt: "2026-03-09T10:00:00+03:00"},
-		{name: "after window", startAt: "2026-03-24T09:00:00+03:00"},
+		{name: "after window", startAt: "2026-04-09T09:00:00+03:00"},
 		{name: "working hours before", startAt: "2026-03-11T08:30:00+03:00"},
 		{name: "working hours end overflow", startAt: "2026-03-11T17:45:00+03:00"},
 		{name: "not on grid 10:15", startAt: "2026-03-11T10:15:00+03:00"},
@@ -282,7 +282,7 @@ func TestCreateBookingStartAtValidation(t *testing.T) {
 	// Valid boundary slots: today strictly later than now, window last day at 17:30.
 	validStarts := []string{
 		"2026-03-10T10:30:00+03:00",
-		"2026-03-23T17:30:00+03:00",
+		"2026-04-08T17:30:00+03:00",
 	}
 	for i, startAt := range validStarts {
 		handler := newHandlerWithClock(now)
@@ -292,6 +292,45 @@ func TestCreateBookingStartAtValidation(t *testing.T) {
 		if rec.Code != http.StatusCreated {
 			t.Fatalf("valid start %d (%s): status = %d, want %d (body=%s)", i, startAt, rec.Code, http.StatusCreated, rec.Body.String())
 		}
+	}
+}
+
+func TestCreateBookingWindowTodayThroughDay29(t *testing.T) {
+	now := time.Date(2026, 3, 10, 10, 0, 0, 0, msk)
+
+	cases := []struct {
+		name       string
+		startAt    string
+		wantStatus int
+	}{
+		{name: "today allowed", startAt: "2026-03-10T10:30:00+03:00", wantStatus: http.StatusCreated},
+		{name: "day 29 allowed", startAt: "2026-04-08T17:30:00+03:00", wantStatus: http.StatusCreated},
+		{name: "day before window rejected", startAt: "2026-03-09T10:00:00+03:00", wantStatus: http.StatusBadRequest},
+		{name: "day 30 rejected", startAt: "2026-04-09T09:00:00+03:00", wantStatus: http.StatusBadRequest},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := newHandlerWithClock(now)
+			createTypeForSlots(t, handler, "intro", 30)
+			rec := doRequest(t, handler, http.MethodPost, "/bookings",
+				createBookingPayload("intro", "Гость", "guest@example.com", tc.startAt))
+			if rec.Code != tc.wantStatus {
+				t.Fatalf("status = %d, want %d (body=%s)", rec.Code, tc.wantStatus, rec.Body.String())
+			}
+			if tc.wantStatus == http.StatusBadRequest {
+				envelope := decodeErrorEnvelope(t, rec)
+				if envelope.Error.Code != api.ValidationError {
+					t.Fatalf("error.code = %q, want %q", envelope.Error.Code, api.ValidationError)
+				}
+				if envelope.Error.FieldErrors == nil {
+					t.Fatalf("fieldErrors is missing: %s", rec.Body.String())
+				}
+				if detail := (*envelope.Error.FieldErrors)["startAt"]; !strings.Contains(detail, "30 дней") {
+					t.Fatalf("fieldErrors.startAt = %q, want 30-day window mention", detail)
+				}
+			}
+		})
 	}
 }
 

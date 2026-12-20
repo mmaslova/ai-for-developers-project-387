@@ -86,7 +86,7 @@ export async function createMeetingType(
 ;
 export interface GetMeetingTypeSlotsOptions extends OperationOptions {}
 /**
- * Get slot availability for a meeting type over the current 14-day booking
+ * Get slot availability for a meeting type over the current 30-day booking
  * window.
  *
  * @param {MeetingTypesClientContext} client

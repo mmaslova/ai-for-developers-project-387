@@ -32,7 +32,7 @@ function slotsPayload() {
   return {
     meetingTypeId: "intro-call",
     windowStart: "2026-03-10",
-    windowEnd: "2026-03-23",
+    windowEnd: "2026-04-08",
     timezone: "Europe/Moscow",
     days: [
       {

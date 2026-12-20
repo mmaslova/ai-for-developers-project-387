@@ -95,7 +95,7 @@ export interface CreateMeetingTypeRequest {
   durationMinutes: number;
 }
 /**
- * Slot availability for a meeting type over the current 14-day booking window.
+ * Slot availability for a meeting type over the current 30-day booking window.
  */
 export interface SlotAvailability {
   /**
@@ -103,11 +103,11 @@ export interface SlotAvailability {
    */
   meetingTypeId: string;
   /**
-   * First day of the 14-day booking window in YYYY-MM-DD format.
+   * First day of the 30-day booking window in YYYY-MM-DD format.
    */
   windowStart: string;
   /**
-   * Last day of the 14-day booking window in YYYY-MM-DD format.
+   * Last day of the 30-day booking window in YYYY-MM-DD format.
    */
   windowEnd: string;
   /**
@@ -115,7 +115,7 @@ export interface SlotAvailability {
    */
   timezone: "Europe/Moscow";
   /**
-   * 14 days in chronological order, including weekends and holidays.
+   * 30 days in chronological order, including weekends and holidays.
    */
   days: Array<DaySlots>;
 }
@@ -181,7 +181,7 @@ export interface CreateBookingRequest {
    */
   guestEmail: string;
   /**
-   * Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.
+   * Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 30-day booking window and be strictly in the future.
    */
   startAt: string;
 }

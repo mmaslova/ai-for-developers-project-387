@@ -15,7 +15,7 @@ const (
 	WorkingStartHour  = 9
 	WorkingEndHour    = 18
 	SlotStepMinutes   = 30
-	BookingWindowDays = 14
+	BookingWindowDays = 30
 )
 
 // MeetingType is a published meeting type.

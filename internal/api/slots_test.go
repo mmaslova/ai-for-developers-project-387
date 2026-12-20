@@ -84,11 +84,11 @@ func TestSlotsWindowAndGrid(t *testing.T) {
 	if got := availability.WindowStart.Format("2006-01-02"); got != "2026-03-10" {
 		t.Fatalf("windowStart = %q, want 2026-03-10", got)
 	}
-	if got := availability.WindowEnd.Format("2006-01-02"); got != "2026-03-23" {
-		t.Fatalf("windowEnd = %q, want 2026-03-23", got)
+	if got := availability.WindowEnd.Format("2006-01-02"); got != "2026-04-08" {
+		t.Fatalf("windowEnd = %q, want 2026-04-08", got)
 	}
-	if len(availability.Days) != 14 {
-		t.Fatalf("len(days) = %d, want 14", len(availability.Days))
+	if len(availability.Days) != 30 {
+		t.Fatalf("len(days) = %d, want 30", len(availability.Days))
 	}
 	for i, day := range availability.Days {
 		wantDate := time.Date(2026, 3, 10+i, 0, 0, 0, 0, msk).Format("2006-01-02")
@@ -212,15 +212,15 @@ func TestSlotsTodayStrictlyFutureAndMidnightShift(t *testing.T) {
 		if got := availability.WindowStart.Format("2006-01-02"); got != "2026-03-11" {
 			t.Fatalf("windowStart = %q, want 2026-03-11", got)
 		}
-		if got := availability.WindowEnd.Format("2006-01-02"); got != "2026-03-24" {
-			t.Fatalf("windowEnd = %q, want 2026-03-24", got)
+		if got := availability.WindowEnd.Format("2006-01-02"); got != "2026-04-09" {
+			t.Fatalf("windowEnd = %q, want 2026-04-09", got)
 		}
 		if got := availability.Days[0].Slots[0].StartAt.Format(time.RFC3339); got != "2026-03-11T09:00:00+03:00" {
 			t.Fatalf("first slot after midnight = %q, want 09:00", got)
 		}
 	})
 
-	t.Run("after 18:00 today has empty slots but window stays 14 days", func(t *testing.T) {
+	t.Run("after 18:00 today has empty slots but window stays 30 days", func(t *testing.T) {
 		now := time.Date(2026, 3, 10, 18, 0, 0, 0, msk)
 		handler := newHandlerWithClock(now)
 		createTypeForSlots(t, handler, "intro", 30)
@@ -228,8 +228,8 @@ func TestSlotsTodayStrictlyFutureAndMidnightShift(t *testing.T) {
 		if errEnv != nil {
 			t.Fatalf("unexpected error: %+v", errEnv)
 		}
-		if len(availability.Days) != 14 {
-			t.Fatalf("len(days) = %d, want 14", len(availability.Days))
+		if len(availability.Days) != 30 {
+			t.Fatalf("len(days) = %d, want 30", len(availability.Days))
 		}
 		if len(availability.Days[0].Slots) != 0 {
 			t.Fatalf("today slots = %v, want empty", slotTimes(availability.Days[0].Slots))

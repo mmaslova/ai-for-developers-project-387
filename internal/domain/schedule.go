@@ -31,7 +31,7 @@ func StartOfDay(t time.Time) time.Time {
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, MoscowLocation)
 }
 
-// BookingWindowDates returns the 14 calendar dates of the current booking window.
+// BookingWindowDates returns the 30 calendar dates of the current booking window.
 func BookingWindowDates(now time.Time) []time.Time {
 	today := StartOfDay(now)
 	dates := make([]time.Time, 0, BookingWindowDays)
@@ -96,7 +96,7 @@ func ValidateBookingStart(now time.Time, startAt time.Time, durationMinutes int)
 	windowEnd := time.Date(today.Year(), today.Month(), today.Day()+BookingWindowDays-1, 0, 0, 0, 0, MoscowLocation)
 
 	if startDate.Before(today) || startDate.After(windowEnd) {
-		return &ValidationError{Message: "Время старта вне окна записи (14 дней)."}
+		return &ValidationError{Message: "Время старта вне окна записи (30 дней)."}
 	}
 	if !startAt.After(now) {
 		return &ValidationError{Message: "Время старта должно быть в будущем."}
