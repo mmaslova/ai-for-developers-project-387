@@ -51,7 +51,7 @@ jobs:
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
           set -euo pipefail
-          timeout -k 10s 360s opencode run --standalone --auto --archived --format json \
+          if ! timeout -k 10s 360s opencode run --standalone --auto --archived --format json \
             --model opencode/deepseek-v4.1-flash "
             Review the codebase for TODO, FIXME, and HACK comments.
             Search existing issues before creating a task for a new finding.
@@ -61,8 +61,16 @@ jobs:
             no findings, in one reusable audit-log issue. Do not repeat
             an unchanged summary. Use gh to search, create and comment on issues.
             Return a short summary of the audit as Markdown.
-          " < /dev/null > "$RUNNER_TEMP/opencode-audit.jsonl"
+          " < /dev/null > "$RUNNER_TEMP/opencode-audit.jsonl"; then
+            echo "OpenCode failed. JSON events:" >&2
+            cat "$RUNNER_TEMP/opencode-audit.jsonl" >&2 || true
+            exit 1
+          fi
           jq -sr 'map(select(.type == "text") | .part.text) | last // empty' \
             "$RUNNER_TEMP/opencode-audit.jsonl" > "$RUNNER_TEMP/opencode-audit.md"
-          test -s "$RUNNER_TEMP/opencode-audit.md"
+          if [ ! -s "$RUNNER_TEMP/opencode-audit.md" ]; then
+            echo "OpenCode returned no final text. JSON events:" >&2
+            cat "$RUNNER_TEMP/opencode-audit.jsonl" >&2 || true
+            exit 1
+          fi
           cat "$RUNNER_TEMP/opencode-audit.md" >> "$GITHUB_STEP_SUMMARY"

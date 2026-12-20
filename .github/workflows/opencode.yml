@@ -73,7 +73,7 @@ jobs:
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
           set -euo pipefail
-          timeout -k 10s 420s opencode run --standalone --auto --archived --format json \
+          if ! timeout -k 10s 420s opencode run --standalone --auto --archived --format json \
             --model opencode/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
@@ -86,10 +86,18 @@ jobs:
             Return one answer in the language of the comment as Markdown.
             Comment:
             $COMMENT_BODY
-          " < /dev/null > "$RUNNER_TEMP/opencode.jsonl"
+          " < /dev/null > "$RUNNER_TEMP/opencode.jsonl"; then
+            echo "OpenCode failed. JSON events:" >&2
+            cat "$RUNNER_TEMP/opencode.jsonl" >&2 || true
+            exit 1
+          fi
           jq -sr 'map(select(.type == "text") | .part.text) | last // empty' \
             "$RUNNER_TEMP/opencode.jsonl" > "$RUNNER_TEMP/opencode.md"
-          test -s "$RUNNER_TEMP/opencode.md"
+          if [ ! -s "$RUNNER_TEMP/opencode.md" ]; then
+            echo "OpenCode returned no final text. JSON events:" >&2
+            cat "$RUNNER_TEMP/opencode.jsonl" >&2 || true
+            exit 1
+          fi
 
       - name: Publish answer
         env:
