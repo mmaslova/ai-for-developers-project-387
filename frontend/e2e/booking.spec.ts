@@ -77,17 +77,29 @@ test("владелец создаёт тип встречи, гость брон
 
   // После конфликта второй гость бронирует другой свободный слот без темы.
   const dayButtons = guest2.getByRole("button", { name: /^\d{4}-\d{2}-\d{2}:/ });
-  let otherDayLabel: string | null = null;
+  const otherDayLabels: string[] = [];
   for (let i = 0; i < (await dayButtons.count()); i += 1) {
     const label = await dayButtons.nth(i).getAttribute("aria-label");
     if (label && !label.startsWith(`${selectedDay}:`)) {
-      otherDayLabel = label;
+      otherDayLabels.push(label);
+    }
+  }
+  expect(otherDayLabels.length).toBeGreaterThan(0);
+
+  let anotherSlotLabel: string | null = null;
+  for (const label of otherDayLabels) {
+    await guest2.getByRole("button", { name: label, exact: true }).click();
+    const firstSlot = guest2.getByRole("button", { name: /^\d{2}:\d{2}–\d{2}:\d{2}$/ }).first();
+    if ((await firstSlot.count()) === 0) {
+      continue;
+    }
+    anotherSlotLabel = await firstSlot.getAttribute("aria-label");
+    if (anotherSlotLabel) {
       break;
     }
   }
-  expect(otherDayLabel).toBeTruthy();
-  await guest2.getByRole("button", { name: otherDayLabel!, exact: true }).click();
-  const anotherSlot = guest2.getByRole("button", { name: /^\d{2}:\d{2}–\d{2}:\d{2}$/ }).first();
+  expect(anotherSlotLabel).toBeTruthy();
+  const anotherSlot = guest2.getByRole("button", { name: anotherSlotLabel!, exact: true });
   await expect(anotherSlot).toBeVisible();
   await anotherSlot.click();
   await guest2.getByLabel("Имя").fill("Борис");
