@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarPlus2, RefreshCw } from "lucide-react";
 
+import { BookingTopic } from "@/components/booking-topic";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -373,11 +374,7 @@ export function OwnerPage() {
                     <p className="mt-1.5 text-xs text-[#475569]">
                       Гость: {booking.guestName} ({booking.guestEmail})
                     </p>
-                    {booking.topic?.trim() ? (
-                      <p className="mt-1 text-xs text-[#475569]">
-                        Тема встречи: <span className="font-semibold">{booking.topic.trim()}</span>
-                      </p>
-                    ) : null}
+                    <BookingTopic topic={booking.topic} className="mt-1 text-xs text-[#475569]" />
                   </div>
                 ))}
               </div>

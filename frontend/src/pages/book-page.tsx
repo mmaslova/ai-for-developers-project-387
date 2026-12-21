@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { BookingTopic } from "@/components/booking-topic";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,12 +126,11 @@ export function BookPage() {
     setFormError(null);
     setGuestFieldErrors({});
     try {
-      const topic = guestTopic.trim();
       const booking = await api.createBooking({
         meetingTypeId: selectedTypeId,
         guestName,
         guestEmail,
-        ...(topic ? { topic } : {}),
+        ...(guestTopic !== "" ? { topic: guestTopic } : {}),
         startAt: selectedSlot.startAt,
       });
       const meetingType = meetingTypes.find((item) => item.id === selectedTypeId);
@@ -277,12 +277,7 @@ export function BookPage() {
                   {confirmation.booking.guestName} ({confirmation.booking.guestEmail})
                 </span>
               </p>
-              {confirmation.booking.topic?.trim() ? (
-                <p>
-                  Тема встречи:{" "}
-                  <span className="font-semibold">{confirmation.booking.topic.trim()}</span>
-                </p>
-              ) : null}
+              <BookingTopic topic={confirmation.booking.topic} />
             </div>
           </section>
         ) : (

@@ -30,7 +30,7 @@ func createBookingOK(t *testing.T, handler http.Handler, meetingTypeID, guestNam
 	return booking
 }
 
-func getOwnerBookings(t *testing.T, handler http.Handler) ([]api.OwnerBooking, *httptest.ResponseRecorder) {
+func getOwnerBookingsResponse(t *testing.T, handler http.Handler) *httptest.ResponseRecorder {
 	t.Helper()
 	rec := doRequest(t, handler, http.MethodGet, "/owner/bookings", nil)
 	if rec.Code != http.StatusOK {
@@ -39,11 +39,27 @@ func getOwnerBookings(t *testing.T, handler http.Handler) ([]api.OwnerBooking, *
 	if got := rec.Header().Get("Content-Type"); got != "application/json" {
 		t.Fatalf("Content-Type = %q, want application/json", got)
 	}
+	return rec
+}
+
+func getOwnerBookings(t *testing.T, handler http.Handler) ([]api.OwnerBooking, *httptest.ResponseRecorder) {
+	t.Helper()
+	rec := getOwnerBookingsResponse(t, handler)
 	var bookings []api.OwnerBooking
 	if err := json.Unmarshal(rec.Body.Bytes(), &bookings); err != nil {
 		t.Fatalf("decode owner bookings: %v (body=%s)", err, rec.Body.String())
 	}
 	return bookings, rec
+}
+
+func getOwnerBookingsRaw(t *testing.T, handler http.Handler) []map[string]any {
+	t.Helper()
+	rec := getOwnerBookingsResponse(t, handler)
+	var bookings []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &bookings); err != nil {
+		t.Fatalf("decode owner bookings raw: %v (body=%s)", err, rec.Body.String())
+	}
+	return bookings
 }
 
 func TestOwnerBookingsEmptyArray(t *testing.T) {

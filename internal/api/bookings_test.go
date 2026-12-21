@@ -12,12 +12,24 @@ import (
 )
 
 func createBookingPayload(meetingTypeID, guestName, guestEmail, startAt string) []byte {
-	body, _ := json.Marshal(map[string]any{
+	return marshalBookingPayload(meetingTypeID, guestName, guestEmail, startAt, nil)
+}
+
+func createBookingPayloadWithTopic(meetingTypeID, guestName, guestEmail, startAt string, topic any) []byte {
+	return marshalBookingPayload(meetingTypeID, guestName, guestEmail, startAt, &topic)
+}
+
+func marshalBookingPayload(meetingTypeID, guestName, guestEmail, startAt string, topic *any) []byte {
+	payload := map[string]any{
 		"meetingTypeId": meetingTypeID,
 		"guestName":     guestName,
 		"guestEmail":    guestEmail,
 		"startAt":       startAt,
-	})
+	}
+	if topic != nil {
+		payload["topic"] = *topic
+	}
+	body, _ := json.Marshal(payload)
 	return body
 }
 
