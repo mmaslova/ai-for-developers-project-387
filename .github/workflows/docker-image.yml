@@ -33,7 +33,7 @@ jobs:
       - name: Build and push image
         env:
           REGISTRY: ghcr.io
-          IMAGE_NAME: ${{ github.repository_owner }}/calendar-booking
+          IMAGE_NAME: ${{ github.repository }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail

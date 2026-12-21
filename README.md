@@ -135,7 +135,7 @@ docker run --rm -p 8080:8080 -e PORT=8080 calendar
 (`/api/meeting-types`), который использует frontend.
 
 При пуше в `main` workflow `.github/workflows/docker-image.yml` собирает тот же образ и публикует его
-в GHCR как `ghcr.io/mmaslova/calendar-booking:<sha>` и `:latest`. Сервис Railway `calendar` в проекте
+в GHCR как `ghcr.io/mmaslova/ai-for-developers-project-387:<sha>` и `:latest`. Сервис Railway `calendar` в проекте
 `ai-for-developers-project-387` развёрнут из этого образа; `railway.json` задаёт healthcheck `/health`.
 Публичная ссылка: <https://calendar-production-69be4d50.up.railway.app>. Данные хранятся в памяти
 процесса, поэтому перезапуск контейнера на Railway сбрасывает встречи и брони.
