@@ -194,6 +194,7 @@ describe("Страница владельца", () => {
     expect(screen.queryByText("Пока нет записей.")).not.toBeInTheDocument();
     expect(screen.getAllByText("Глубокий разбор")).toHaveLength(3);
     expect(screen.getAllByText("60 мин").length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Тема встречи:/)).not.toBeInTheDocument();
 
     const starts = screen.getAllByText(/^Начало:/);
     expect(starts[0]).toHaveTextContent("11 мар. 2026 г., 10:00");
@@ -205,6 +206,41 @@ describe("Страница владельца", () => {
       expect.stringContaining("/api/owner/bookings"),
       expect.objectContaining({ method: "GET" }),
     );
+  });
+
+  it("показывает тему встречи в карточке предстоящей брони", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url.endsWith("/api/owner/bookings")) {
+        return Promise.resolve(
+          jsonResponse([
+            {
+              id: "booking-with-topic",
+              meetingTypeId: "intro-call",
+              meetingTypeName: "Знакомство",
+              durationMinutes: 30,
+              guestName: "Анна",
+              guestEmail: "anna@example.com",
+              topic: "Обсудить проект",
+              startAt: "2026-03-11T10:00:00+03:00",
+              endAt: "2026-03-11T10:30:00+03:00",
+              createdAt: "2026-03-10T08:30:00+03:00",
+            },
+          ]),
+        );
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderOwnerPage();
+
+    expect(await screen.findByText("Гость: Анна (anna@example.com)")).toBeInTheDocument();
+    expect(screen.getByText(/Тема встречи:/)).toHaveTextContent("Тема встречи: Обсудить проект");
+    expect(screen.getByText(/^Начало:/)).toHaveTextContent("11 мар. 2026 г., 10:00");
   });
 
   it("показывает состояния загрузки, пустоты и ошибки списка записей", async () => {

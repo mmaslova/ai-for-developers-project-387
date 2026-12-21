@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("владелец создаёт тип встречи, гость бронирует слот, второй гость получает конфликт", async ({
+test("владелец создаёт тип встречи, гость бронирует слот с темой, второй гость получает конфликт и бронирует без темы", async ({
   browser,
 }) => {
   const ownerContext = await browser.newContext();
@@ -41,6 +41,7 @@ test("владелец создаёт тип встречи, гость брон
   await availableSlot.click();
   await guest1.getByLabel("Имя").fill("Анна");
   await guest1.getByLabel("Email").fill("anna@example.com");
+  await guest1.getByLabel("Тема встречи").fill("Обсудить проект");
 
   // Второй гость заранее открывает тот же слот (пока он ещё доступен).
   await guest2.goto("/book");
@@ -57,10 +58,12 @@ test("владелец создаёт тип встречи, гость брон
   await expect(guest1.getByRole("heading", { name: "Вы записаны" })).toBeVisible();
   await expect(guest1.getByText(/Тип встречи:/)).toContainText("Знакомство E2E");
   await expect(guest1.getByText(/Анна \(anna@example.com\)/)).toBeVisible();
+  await expect(guest1.getByText(/Тема встречи:/)).toHaveText("Тема встречи: Обсудить проект");
 
-  // Бронь появляется на странице владельца.
+  // Бронь с темой появляется на странице владельца.
   await ownerPage.goto("/owner");
   await expect(ownerPage.getByText("Гость: Анна (anna@example.com)")).toBeVisible();
+  await expect(ownerPage.getByText("Тема встречи: Обсудить проект")).toBeVisible();
   await expect(ownerPage.getByText("Гость: Борис (boris@example.com)")).toHaveCount(0);
 
   // Второй гость пытается занять тот же слот и получает понятный конфликт.
@@ -71,6 +74,34 @@ test("владелец создаёт тип встречи, гость брон
   await expect(
     guest2.getByRole("button", { name: `${slotLabel}, занято`, exact: true }),
   ).toBeDisabled();
+
+  // После конфликта второй гость бронирует другой свободный слот без темы.
+  const dayButtons = guest2.getByRole("button", { name: /^\d{4}-\d{2}-\d{2}:/ });
+  let otherDayLabel: string | null = null;
+  for (let i = 0; i < (await dayButtons.count()); i += 1) {
+    const label = await dayButtons.nth(i).getAttribute("aria-label");
+    if (label && !label.startsWith(`${selectedDay}:`)) {
+      otherDayLabel = label;
+      break;
+    }
+  }
+  expect(otherDayLabel).toBeTruthy();
+  await guest2.getByRole("button", { name: otherDayLabel!, exact: true }).click();
+  const anotherSlot = guest2.getByRole("button", { name: /^\d{2}:\d{2}–\d{2}:\d{2}$/ }).first();
+  await expect(anotherSlot).toBeVisible();
+  await anotherSlot.click();
+  await guest2.getByLabel("Имя").fill("Борис");
+  await guest2.getByLabel("Email").fill("boris@example.com");
+  await guest2.getByRole("button", { name: "Записаться" }).click();
+  await expect(guest2.getByRole("heading", { name: "Вы записаны" })).toBeVisible();
+  await expect(guest2.getByText(/Тема встречи:/)).toHaveCount(0);
+
+  // Владелец видит тему только у брони, где она указана.
+  await ownerPage.goto("/owner");
+  await expect(ownerPage.getByText("Гость: Анна (anna@example.com)")).toBeVisible();
+  await expect(ownerPage.getByText("Гость: Борис (boris@example.com)")).toBeVisible();
+  await expect(ownerPage.getByText("Тема встречи: Обсудить проект")).toBeVisible();
+  await expect(ownerPage.getByText(/Тема встречи:/)).toHaveCount(1);
 
   await Promise.all([ownerContext.close(), guest1Context.close(), guest2Context.close()]);
 });
