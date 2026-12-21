@@ -61,6 +61,9 @@ type Booking struct {
 
 	// StartAt Moscow time with +03:00 offset. Client may send any RFC3339 offset.
 	StartAt time.Time `json:"startAt"`
+
+	// Topic Optional guest-provided meeting topic after trim; absent when not specified; max 200 Unicode characters after trim.
+	Topic *string `json:"topic,omitempty"`
 }
 
 // CreateBookingRequest Request to create a booking.
@@ -76,6 +79,9 @@ type CreateBookingRequest struct {
 
 	// StartAt Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.
 	StartAt time.Time `json:"startAt"`
+
+	// Topic Optional meeting topic; leading and trailing spaces are trimmed, empty or whitespace-only is treated as absent; max 200 Unicode characters after trim.
+	Topic *string `json:"topic,omitempty"`
 }
 
 // CreateMeetingTypeRequest Request to create a meeting type.
@@ -174,6 +180,9 @@ type OwnerBooking struct {
 
 	// StartAt Moscow time with +03:00 offset. Client may send any RFC3339 offset.
 	StartAt time.Time `json:"startAt"`
+
+	// Topic Optional guest-provided meeting topic after trim; absent when not specified; max 200 Unicode characters after trim.
+	Topic *string `json:"topic,omitempty"`
 }
 
 // Slot A candidate slot for a meeting type.

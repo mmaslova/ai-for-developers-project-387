@@ -38,8 +38,8 @@
   The `@` alias points to `frontend/src`.
 - `frontend/src/lib/api.ts` wraps the generated `@calendar/api-sdk` client and calls `/api/...`; the Vite dev server
   proxies `/api` to `http://localhost:8080` and strips the prefix (`frontend/vite.config.ts`). `/book` loads meeting
-  types and slots via the generated SDK and submits bookings; `/owner` creates meeting types and lists upcoming
-  bookings from `GET /owner/bookings`.
+  types and slots via the generated SDK and submits bookings with an optional `topic`; `/owner` creates meeting types
+  and lists upcoming bookings from `GET /owner/bookings` including `topic` when present.
 - UI routes: `/` (static home), `/book`, `/owner`; `/home` redirects to `/`; unknown paths render the 404 page
   in the shared layout.
 
@@ -56,6 +56,10 @@
 
 - Single predefined owner; no auth, personal accounts, or external calendar integrations.
 - Booking window: 14 calendar days; working hours 09:00-18:00 Moscow; slot length matches the chosen meeting type.
+- Booking `topic` is optional: trimmed, max 200 Unicode characters after trim; missing, `null`, empty, or
+  whitespace-only means no topic and the `topic` key is omitted from responses; too long returns HTTP 400
+  `validation_error` with `fieldErrors.topic` ("Тема встречи должна быть не длиннее 200 символов."). Topic never
+  affects slots, overlaps, or owner list filtering/sorting.
 - Time intervals must never overlap, including different meeting types and concurrent requests; adjacent meetings are allowed.
 - Data is in memory: restarting the process discards meeting types and bookings.
 

@@ -192,6 +192,10 @@ components:
           minLength: 3
           maxLength: 254
           description: Guest email after trim; local part, '@' and domain with a dot; max 254 chars; case is preserved.
+        topic:
+          type: string
+          maxLength: 200
+          description: Optional guest-provided meeting topic after trim; absent when not specified; max 200 Unicode characters after trim.
         startAt:
           type: string
           format: date-time
@@ -226,6 +230,10 @@ components:
           minLength: 3
           maxLength: 254
           description: Guest email; required after trim, local part, '@' and domain with a dot; max 254 chars.
+        topic:
+          type: string
+          maxLength: 200
+          description: Optional meeting topic; leading and trailing spaces are trimmed, empty or whitespace-only is treated as absent; max 200 Unicode characters after trim.
         startAt:
           type: string
           format: date-time
@@ -380,6 +388,10 @@ components:
           minLength: 3
           maxLength: 254
           description: Guest email after trim; local part, '@' and domain with a dot; max 254 chars; case is preserved.
+        topic:
+          type: string
+          maxLength: 200
+          description: Optional guest-provided meeting topic after trim; absent when not specified; max 200 Unicode characters after trim.
         startAt:
           type: string
           format: date-time

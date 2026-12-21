@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { BookingTopic } from "@/components/booking-topic";
 import { PageContainer } from "@/components/layout/page-container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ export function BookPage() {
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
+  const [guestTopic, setGuestTopic] = useState("");
   const [guestFieldErrors, setGuestFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -101,6 +103,7 @@ export function BookPage() {
     setAvailability(null);
     setSelectedDate(null);
     setSelectedSlot(null);
+    setGuestTopic("");
     setFormError(null);
     setGuestFieldErrors({});
     setConfirmation(null);
@@ -110,6 +113,7 @@ export function BookPage() {
 
   function handleSelectSlot(slot: Slot) {
     setSelectedSlot(slot);
+    setGuestTopic("");
     setFormError(null);
     setGuestFieldErrors({});
   }
@@ -126,6 +130,7 @@ export function BookPage() {
         meetingTypeId: selectedTypeId,
         guestName,
         guestEmail,
+        ...(guestTopic !== "" ? { topic: guestTopic } : {}),
         startAt: selectedSlot.startAt,
       });
       const meetingType = meetingTypes.find((item) => item.id === selectedTypeId);
@@ -272,6 +277,7 @@ export function BookPage() {
                   {confirmation.booking.guestName} ({confirmation.booking.guestEmail})
                 </span>
               </p>
+              <BookingTopic topic={confirmation.booking.topic} />
             </div>
           </section>
         ) : (
@@ -454,6 +460,26 @@ export function BookPage() {
                       {guestFieldErrors.guestEmail ? (
                         <p id="guest-email-error" className="text-[11px] text-[#991b1b]">
                           {guestFieldErrors.guestEmail}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="guest-topic">Тема встречи</Label>
+                        <span className="text-[11px] text-[#64748b]">необязательно</span>
+                      </div>
+                      <Input
+                        id="guest-topic"
+                        value={guestTopic}
+                        onChange={(e) => setGuestTopic(e.target.value)}
+                        placeholder="Например, обсудить проект"
+                        aria-invalid={Boolean(guestFieldErrors.topic)}
+                        aria-describedby={guestFieldErrors.topic ? "guest-topic-error" : undefined}
+                        disabled={submitting}
+                      />
+                      {guestFieldErrors.topic ? (
+                        <p id="guest-topic-error" className="text-[11px] text-[#991b1b]">
+                          {guestFieldErrors.topic}
                         </p>
                       ) : null}
                     </div>

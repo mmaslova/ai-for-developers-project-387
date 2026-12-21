@@ -11,6 +11,7 @@ const (
 
 	MaxGuestNameLen  = 100
 	MaxGuestEmailLen = 254
+	MaxTopicLen      = 200
 
 	WorkingStartHour  = 9
 	WorkingEndHour    = 18
@@ -32,6 +33,7 @@ type Booking struct {
 	MeetingTypeID string
 	GuestName     string
 	GuestEmail    string
+	Topic         string
 	StartAt       time.Time
 	EndAt         time.Time
 	CreatedAt     time.Time

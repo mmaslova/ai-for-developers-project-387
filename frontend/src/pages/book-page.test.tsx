@@ -256,6 +256,10 @@ function fillGuestForm(name = "Анна", email = "anna@example.com") {
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: email } });
 }
 
+function fillTopic(topic: string) {
+  fireEvent.change(screen.getByLabelText("Тема встречи"), { target: { value: topic } });
+}
+
 describe("Создание брони на /book", () => {
   it("отправляет имя и email, блокирует кнопку и показывает подтверждение", async () => {
     let resolveBooking: (response: Response) => void = () => {};
@@ -299,7 +303,193 @@ describe("Создание брони на /book", () => {
     expect(screen.getByText(/10 марта 2026/)).toBeInTheDocument();
     expect(screen.getByText(/09:00–09:30/)).toBeInTheDocument();
     expect(screen.getByText(/Анна \(anna@example.com\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Тема встречи:/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Записаться" })).not.toBeInTheDocument();
+  });
+
+  it("показывает необязательное поле «Тема встречи» без атрибута required", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+
+    const topicField = screen.getByLabelText("Тема встречи");
+    expect(topicField).toBeInTheDocument();
+    expect(topicField.tagName).toBe("INPUT");
+    expect(topicField).not.toHaveAttribute("required");
+    expect(screen.getByText("необязательно")).toBeInTheDocument();
+  });
+
+  it("отправляет тему как введено и показывает тему из ответа сервера", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+        expect(payload).toEqual({
+          meetingTypeId: "intro-call",
+          guestName: "Анна",
+          guestEmail: "anna@example.com",
+          topic: "  Обсудить проект  ",
+          startAt: "2026-03-10T09:00:00+03:00",
+        });
+        return Promise.resolve(jsonResponse(bookingResponse({ topic: "Обсудить проект" }), 201));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillGuestForm();
+    fillTopic("  Обсудить проект  ");
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
+    expect(screen.getByText(/Тема встречи:/)).toHaveTextContent("Тема встречи: Обсудить проект");
+  });
+
+  it("отправляет пробельную тему без нормализации и не показывает её, если сервер не вернул topic", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+        expect(payload).toEqual({
+          meetingTypeId: "intro-call",
+          guestName: "Анна",
+          guestEmail: "anna@example.com",
+          topic: "   ",
+          startAt: "2026-03-10T09:00:00+03:00",
+        });
+        return Promise.resolve(jsonResponse(bookingResponse(), 201));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillGuestForm();
+    fillTopic("   ");
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
+    expect(screen.queryByText(/Тема встречи:/)).not.toBeInTheDocument();
+  });
+
+  it("показывает fieldErrors.topic и сохраняет введённые данные формы", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        return Promise.resolve(
+          jsonResponse(
+            {
+              error: {
+                code: "validation_error",
+                message: "Проверьте заполнение полей.",
+                fieldErrors: {
+                  topic: "Тема встречи должна быть не длиннее 200 символов.",
+                },
+              },
+            },
+            400,
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillGuestForm("Анна", "anna@example.com");
+    fillTopic("Очень длинная тема");
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(
+      await screen.findByText("Тема встречи должна быть не длиннее 200 символов."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Имя")).toHaveValue("Анна");
+    expect(screen.getByLabelText("Email")).toHaveValue("anna@example.com");
+    expect(screen.getByLabelText("Тема встречи")).toHaveValue("Очень длинная тема");
+    expect(screen.getByLabelText("Тема встречи")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: "Записаться" })).toBeEnabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("Проверьте заполнение полей.");
+  });
+
+  it("сбрасывает тему при смене типа встречи", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/meeting-types/deep-dive/slots")) {
+        return Promise.resolve(jsonResponse({ ...slotsPayload(), meetingTypeId: "deep-dive" }));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillTopic("Тема от прошлой попытки");
+
+    fireEvent.click(screen.getByRole("button", { name: /Глубокий разбор/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "09:00–09:30" }));
+
+    expect(screen.getByLabelText("Тема встречи")).toHaveValue("");
+  });
+
+  it("сбрасывает тему при выборе другого слота", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        const payload = slotsPayload();
+        payload.days[0].slots.push({
+          startAt: "2026-03-10T11:00:00+03:00",
+          endAt: "2026-03-10T11:30:00+03:00",
+          status: "available",
+        });
+        return Promise.resolve(jsonResponse(payload));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillTopic("Тема от прошлой попытки");
+
+    fireEvent.click(screen.getByRole("button", { name: "11:00–11:30" }));
+
+    expect(screen.getByLabelText("Тема встречи")).toHaveValue("");
   });
 
   it("показывает fieldErrors под полями гостя", async () => {

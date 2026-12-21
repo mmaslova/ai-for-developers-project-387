@@ -314,7 +314,7 @@ export function decodeBase64(value: string): Uint8Array | undefined {
     return input_ as any;
   }
     return {
-    meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt
+    meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt
   }!;
 }export function jsonCreateBookingRequestToApplicationTransform(
   input_?: any,
@@ -323,21 +323,21 @@ export function decodeBase64(value: string): Uint8Array | undefined {
     return input_ as any;
   }
     return {
-    meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt
+    meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt
   }!;
 }export function jsonBookingToTransportTransform(input_?: Booking | null): any {
   if(!input_) {
     return input_ as any;
   }
     return {
-    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt
+    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt
   }!;
 }export function jsonBookingToApplicationTransform(input_?: any): Booking {
   if(!input_) {
     return input_ as any;
   }
     return {
-    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt
+    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt
   }!;
 }export function jsonArrayOwnerBookingToTransportTransform(
   items_?: Array<OwnerBooking> | null,
@@ -374,7 +374,7 @@ export function decodeBase64(value: string): Uint8Array | undefined {
     return input_ as any;
   }
     return {
-    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt,meetingTypeName: input_.meetingTypeName,durationMinutes: input_.durationMinutes
+    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt,meetingTypeName: input_.meetingTypeName,durationMinutes: input_.durationMinutes
   }!;
 }export function jsonOwnerBookingToApplicationTransform(
   input_?: any,
@@ -383,7 +383,7 @@ export function decodeBase64(value: string): Uint8Array | undefined {
     return input_ as any;
   }
     return {
-    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt,meetingTypeName: input_.meetingTypeName,durationMinutes: input_.durationMinutes
+    id: input_.id,meetingTypeId: input_.meetingTypeId,guestName: input_.guestName,guestEmail: input_.guestEmail,topic: input_.topic,startAt: input_.startAt,endAt: input_.endAt,createdAt: input_.createdAt,meetingTypeName: input_.meetingTypeName,durationMinutes: input_.durationMinutes
   }!;
 }export function jsonHealthToTransportTransform(input_?: Health | null): any {
   if(!input_) {
