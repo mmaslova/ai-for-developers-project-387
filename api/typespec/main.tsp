@@ -76,6 +76,10 @@ model Booking {
   @maxLength(254)
   guestEmail: string;
 
+  @doc("Optional guest-provided meeting topic after trim; absent when not specified; max 200 Unicode characters after trim.")
+  @maxLength(200)
+  topic?: string;
+
   @doc("Moscow time with +03:00 offset. Client may send any RFC3339 offset.")
   startAt: offsetDateTime;
 
@@ -113,6 +117,10 @@ model CreateBookingRequest {
   @minLength(3)
   @maxLength(254)
   guestEmail: string;
+
+  @doc("Optional meeting topic; leading and trailing spaces are trimmed, empty or whitespace-only is treated as absent; max 200 Unicode characters after trim.")
+  @maxLength(200)
+  topic?: string;
 
   @doc("Start in RFC3339 with any offset; must be on the 30-minute grid from 09:00 Moscow, fit working hours 09:00–18:00, fall into the current 14-day booking window and be strictly in the future.")
   startAt: offsetDateTime;

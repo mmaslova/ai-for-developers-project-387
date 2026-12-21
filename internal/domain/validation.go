@@ -119,3 +119,15 @@ func ValidateBookingGuest(in BookingGuestInput) (string, string, map[string]stri
 	}
 	return name, email, nil
 }
+
+// ValidateBookingTopic validates and normalizes the optional booking topic.
+func ValidateBookingTopic(raw string) (string, map[string]string) {
+	topic := strings.TrimSpace(raw)
+	if topic == "" {
+		return "", nil
+	}
+	if utf8.RuneCountInString(topic) > MaxTopicLen {
+		return "", map[string]string{"topic": "Тема встречи должна быть не длиннее 200 символов."}
+	}
+	return topic, nil
+}
