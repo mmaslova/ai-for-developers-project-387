@@ -86,6 +86,7 @@ test("владелец создаёт тип встречи, гость брон
   }
   expect(otherDayLabels.length).toBeGreaterThan(0);
 
+  // Пропускаем дни без свободных слотов (например, сегодняшний день после рабочих часов).
   let anotherSlotLabel: string | null = null;
   for (const label of otherDayLabels) {
     await guest2.getByRole("button", { name: label, exact: true }).click();
