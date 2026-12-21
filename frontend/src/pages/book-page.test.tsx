@@ -329,7 +329,7 @@ describe("Создание брони на /book", () => {
     expect(screen.getByText("необязательно")).toBeInTheDocument();
   });
 
-  it("передаёт тему в POST /bookings и показывает её в подтверждении", async () => {
+  it("отправляет тему как введено и показывает тему из ответа сервера", async () => {
     const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith("/api/meeting-types")) {
@@ -344,7 +344,7 @@ describe("Создание брони на /book", () => {
           meetingTypeId: "intro-call",
           guestName: "Анна",
           guestEmail: "anna@example.com",
-          topic: "Обсудить проект",
+          topic: "  Обсудить проект  ",
           startAt: "2026-03-10T09:00:00+03:00",
         });
         return Promise.resolve(jsonResponse(bookingResponse({ topic: "Обсудить проект" }), 201));
@@ -360,6 +360,39 @@ describe("Создание брони на /book", () => {
 
     expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
     expect(screen.getByText(/Тема встречи:/)).toHaveTextContent("Тема встречи: Обсудить проект");
+  });
+
+  it("отправляет пробельную тему без нормализации и не показывает её, если сервер не вернул topic", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith("/api/meeting-types")) {
+        return Promise.resolve(jsonResponse(meetingTypes));
+      }
+      if (url.endsWith("/api/meeting-types/intro-call/slots")) {
+        return Promise.resolve(jsonResponse(slotsPayload()));
+      }
+      if (url.endsWith("/api/bookings") && init?.method === "POST") {
+        const payload = JSON.parse(String(init.body)) as Record<string, unknown>;
+        expect(payload).toEqual({
+          meetingTypeId: "intro-call",
+          guestName: "Анна",
+          guestEmail: "anna@example.com",
+          topic: "   ",
+          startAt: "2026-03-10T09:00:00+03:00",
+        });
+        return Promise.resolve(jsonResponse(bookingResponse(), 201));
+      }
+      return Promise.reject(new Error(`unexpected fetch: ${url}`));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await openGuestForm();
+    fillGuestForm();
+    fillTopic("   ");
+    fireEvent.click(screen.getByRole("button", { name: "Записаться" }));
+
+    expect(await screen.findByText("Вы записаны")).toBeInTheDocument();
+    expect(screen.queryByText(/Тема встречи:/)).not.toBeInTheDocument();
   });
 
   it("показывает fieldErrors.topic и сохраняет введённые данные формы", async () => {

@@ -8,35 +8,11 @@ import (
 	"time"
 )
 
-func createBookingPayloadWithTopic(meetingTypeID, guestName, guestEmail, startAt string, topic any) []byte {
-	body, _ := json.Marshal(map[string]any{
-		"meetingTypeId": meetingTypeID,
-		"guestName":     guestName,
-		"guestEmail":    guestEmail,
-		"startAt":       startAt,
-		"topic":         topic,
-	})
-	return body
-}
-
 func decodeJSONMap(t *testing.T, body []byte) map[string]any {
 	t.Helper()
 	var raw map[string]any
 	if err := json.Unmarshal(body, &raw); err != nil {
 		t.Fatalf("decode raw JSON: %v (body=%s)", err, body)
-	}
-	return raw
-}
-
-func getOwnerBookingsRaw(t *testing.T, handler http.Handler) []map[string]any {
-	t.Helper()
-	rec := doRequest(t, handler, http.MethodGet, "/owner/bookings", nil)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("owner bookings status = %d, want %d (body=%s)", rec.Code, http.StatusOK, rec.Body.String())
-	}
-	var raw []map[string]any
-	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
-		t.Fatalf("decode owner bookings raw: %v (body=%s)", err, rec.Body.String())
 	}
 	return raw
 }
@@ -241,18 +217,11 @@ func TestBookingTopicDoesNotAffectOwnerBookingsFilteringSortingOrFields(t *testi
 
 	book := func(guestName, startAt string, topic *string) map[string]any {
 		t.Helper()
-		payload := map[string]any{
-			"meetingTypeId": "intro",
-			"guestName":     guestName,
-			"guestEmail":    "guest@example.com",
-			"startAt":       startAt,
-		}
+		var body []byte
 		if topic != nil {
-			payload["topic"] = *topic
-		}
-		body, err := json.Marshal(payload)
-		if err != nil {
-			t.Fatalf("marshal payload: %v", err)
+			body = createBookingPayloadWithTopic("intro", guestName, "guest@example.com", startAt, *topic)
+		} else {
+			body = createBookingPayload("intro", guestName, "guest@example.com", startAt)
 		}
 		rec := doRequest(t, handler, http.MethodPost, "/bookings", body)
 		if rec.Code != http.StatusCreated {
