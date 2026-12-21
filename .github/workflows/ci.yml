@@ -37,8 +37,9 @@ jobs:
           NO_COLOR: "1"
         run: |
           set -euo pipefail
-          mkdir -p ci-artifacts
-          mise run check 2>&1 | tee ci-artifacts/quality-gates.log
+          artifacts_dir="$RUNNER_TEMP/ci-artifacts"
+          mkdir -p "$artifacts_dir"
+          mise run check 2>&1 | tee "$artifacts_dir/quality-gates.log"
 
       - name: Prepare E2E artifact metadata
         if: always()
@@ -51,16 +52,17 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          mkdir -p ci-artifacts
+          artifacts_dir="$RUNNER_TEMP/ci-artifacts"
+          mkdir -p "$artifacts_dir"
           if [ -d frontend/test-results ]; then
-            cp -R frontend/test-results ci-artifacts/playwright-test-results
+            cp -R frontend/test-results "$artifacts_dir/playwright-test-results"
           fi
           e2e_status="not-run"
-          if [ -f ci-artifacts/quality-gates.log ]; then
-            if grep -qE '\[e2e\].*[0-9]+ passed' ci-artifacts/quality-gates.log \
-              && ! grep -qE '\[e2e\].*[0-9]+ failed' ci-artifacts/quality-gates.log; then
+          if [ -f "$artifacts_dir/quality-gates.log" ]; then
+            if grep -qE '\[e2e\].*[0-9]+ passed' "$artifacts_dir/quality-gates.log" \
+              && ! grep -qE '\[e2e\].*[0-9]+ failed' "$artifacts_dir/quality-gates.log"; then
               e2e_status="passed"
-            elif grep -qE '\[e2e\].*[0-9]+ failed' ci-artifacts/quality-gates.log; then
+            elif grep -qE '\[e2e\].*[0-9]+ failed' "$artifacts_dir/quality-gates.log"; then
               e2e_status="failed"
             fi
           fi
@@ -80,14 +82,14 @@ jobs:
               ref: $ref,
               pull_request: ($pr_number | if . == "" then null else tonumber end),
               run_url: $run_url
-            }' > ci-artifacts/e2e-result.json
-          cat ci-artifacts/e2e-result.json
+            }' > "$artifacts_dir/e2e-result.json"
+          cat "$artifacts_dir/e2e-result.json"
 
       - name: Upload E2E result artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-result-${{ github.event.pull_request.head.sha || github.sha }}
-          path: ci-artifacts/
+          path: ${{ runner.temp }}/ci-artifacts/
           if-no-files-found: error
           retention-days: 14
