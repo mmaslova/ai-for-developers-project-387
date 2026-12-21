@@ -27,7 +27,7 @@ jobs:
        contains(github.event.comment.body, ' /opencode') ||
        startsWith(github.event.comment.body, '/opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 60
     permissions:
       contents: read
       issues: write
@@ -60,7 +60,7 @@ jobs:
           git config --global user.email "opencode-agent@users.noreply.github.com"
 
       - name: Run OpenCode
-        timeout-minutes: 8
+        timeout-minutes: 40
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # Комментарии идут через GITHUB_TOKEN: события от него не запускают
@@ -73,7 +73,7 @@ jobs:
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
           set -euo pipefail
-          if ! timeout -k 10s 420s opencode run --standalone --auto --archived --format json \
+          if ! timeout -k 10s 2400s opencode run --standalone --auto --archived --format json \
             --model opencode/deepseek-v4.1-flash "
             You are the coding agent of the repository $GITHUB_REPOSITORY, started by GitHub Actions.
             A trusted human commented on issue or pull request #$NUMBER. The comment is your task.
