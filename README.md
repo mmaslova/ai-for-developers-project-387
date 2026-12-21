@@ -13,8 +13,9 @@
 - Исходная спецификация: [issue #23][spec-23] (предыдущая версия — [issue #20][spec-20]) и
   [описание Хекслета](https://files.hexlet.app/a/2ipc5m).
 - Карта решений: [issue #11][decision-map].
-- Принятые решения, ADR и словарь перенесены в репозиторий: [docs/design/accepted-decisions.md](docs/design/accepted-decisions.md),
-  [docs/adr/](docs/adr/) и [GLOSSARY.md](GLOSSARY.md). Исходные копии: [accepted-decisions.md][source-decisions],
+- Принятые решения, ADR и словарь перенесены в репозиторий:
+  [docs/design/accepted-decisions.md](docs/design/accepted-decisions.md), [docs/adr/](docs/adr/) и
+  [GLOSSARY.md](GLOSSARY.md). Исходные копии: [accepted-decisions.md][source-decisions],
   [docs/adr/][source-adr] и [GLOSSARY.md][source-glossary].
 
 ## Стек
