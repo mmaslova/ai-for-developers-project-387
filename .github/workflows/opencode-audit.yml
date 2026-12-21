@@ -42,18 +42,47 @@ jobs:
         timeout-minutes: 2
         run: npx --yes skills@latest add mattpocock/skills --skill '*' --agent opencode --global --yes
 
+      - name: Collect app report
+        timeout-minutes: 2
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${APP_URL:-}" ]; then
+            echo "Repository variable APP_URL is not set" >&2
+            exit 1
+          fi
+          report="$RUNNER_TEMP/app-report.md"
+          {
+            echo "# Application report"
+            echo
+            echo "- APP_URL: $APP_URL"
+            echo
+            for endpoint in /health /meeting-types; do
+              echo "## GET $endpoint"
+              curl --silent --show-error --max-time 20 \
+                --write-out '\nHTTP status: %{http_code}\n' "$APP_URL$endpoint" || echo "Request failed"
+              echo
+            done
+          } > "$report"
+          cat "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Run OpenCode
         timeout-minutes: 7
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_URL: ${{ vars.APP_URL }}
+          APP_REPORT: ${{ runner.temp }}/app-report.md
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           OPENCODE_CONFIG_CONTENT: '{"permissions":[{"action":"question","resource":"*","effect":"deny"}]}'
         run: |
           set -euo pipefail
           if ! timeout -k 10s 360s opencode run --standalone --auto --archived --format json \
             --model opencode/deepseek-v4.1-flash "
-            Review the codebase for TODO, FIXME, and HACK comments.
+            Review the codebase for TODO, FIXME, and HACK comments and review the deployed application data.
+            Read the collected application report at $APP_REPORT (address: $APP_URL).
             Search existing issues before creating a task for a new finding.
             Do not repeat an issue or an unchanged comment.
             Include evidence, a proposed action and a link to this run, $RUN_URL.
