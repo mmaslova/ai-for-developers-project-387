@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0](https://github.com/mmaslova/ai-for-developers-project-387/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* **api:** добавить необязательную тему встречи в бронь ([#7](https://github.com/mmaslova/ai-for-developers-project-387/issues/7)) ([20684b8](https://github.com/mmaslova/ai-for-developers-project-387/commit/20684b82ad333b21f6ac7366acfe02efe8a7fa60))
+* **book:** добавить тему встречи в форму записи ([#8](https://github.com/mmaslova/ai-for-developers-project-387/issues/8)) ([f2625c8](https://github.com/mmaslova/ai-for-developers-project-387/commit/f2625c8e60d3088b86ed1768ad4dcec2dec3cd31))
+* **owner:** показать тему встречи в списке броней ([#9](https://github.com/mmaslova/ai-for-developers-project-387/issues/9)) ([c6f2033](https://github.com/mmaslova/ai-for-developers-project-387/commit/c6f20335486e1572738467fe99b519c59c589ffb))
+* необязательная тема встречи в брони ([#6](https://github.com/mmaslova/ai-for-developers-project-387/issues/6)) ([4b405a7](https://github.com/mmaslova/ai-for-developers-project-387/commit/4b405a7212ee9caf088ff4f3b499c27f07904f54))
+
 ## [0.2.0](https://github.com/mmaslova/ai-for-developers-project-386/compare/v0.1.0...v0.2.0) (2026-12-20)
 
 
