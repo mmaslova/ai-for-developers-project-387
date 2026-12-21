@@ -155,7 +155,7 @@ Workflow создаёт release PR с обновлённой версией в `
 | --- | --- | --- | --- |
 | `opencode.yml` | `issue_comment`, `pull_request_review_comment` с командой `/oc` или `/opencode` | Отвечает на комментарий, правит ветку PR или создаёт новый PR | Комментарий в issue/PR, вкладка Actions |
 | `opencode-triage.yml` | `issues` (`opened`) | Разбирает новое issue доверенного автора по скиллу `triage`: категория, следующий шаг, вопросы и связанные issue | Комментарий в issue, вкладка Actions |
-| `opencode-review.yml` | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | Проверяет diff и CI, публикует ревью без правки кода | Комментарий в PR, вкладка Actions |
+| `opencode-review.yml` | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | Проверяет diff и CI по критериям из `REVIEW.md`, публикует ревью без правки кода | Комментарий в PR, вкладка Actions |
 | `opencode-audit.yml` | `schedule` (`17 9 * * 1`) и `workflow_dispatch` | Ищет TODO, FIXME и HACK и ведёт по ним issue | Issue аудита и summary запуска, вкладка Actions |
 
 `opencode-triage.yml` запускается на `issues` (`opened`) только для доверенных авторов
@@ -164,6 +164,11 @@ Workflow создаёт release PR с обновлённой версией в `
 задание ограничено 10 минутами, шаг запуска — 7 минутами, команда — 360 секундами. Общая группа
 `concurrency: opencode-triage` с `cancel-in-progress: false` допускает не более одного одновременного
 разбора, остальные запуски ждут в очереди. Результат публикуется комментарием через `GITHUB_TOKEN`.
+
+`opencode-review.yml` запускает модель не более трёх раз на один PR: перед установкой OpenCode
+отдельный шаг учитывает прошлые неотменённые запуски этого workflow для PR через GitHub API
+и пропускает ревью при достижении предела. Права задания ограничены чтением кода, Actions,
+checks и statuses и записью комментариев в issues и PR.
 
 Для работы нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Комментарии и issue публикуются через
 `GITHUB_TOKEN`, а ветки и PR отправляются токеном `AGENT_GITHUB_TOKEN`; коммиты подписываются как `opencode-agent`.
