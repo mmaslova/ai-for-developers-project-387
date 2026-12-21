@@ -160,7 +160,7 @@ Workflow создаёт release PR с обновлённой версией в `
 | `opencode.yml` | `issue_comment`, `pull_request_review_comment` с командой `/oc` или `/opencode` | Отвечает на комментарий, правит ветку PR или создаёт новый PR | Комментарий в issue/PR, вкладка Actions |
 | `opencode-triage.yml` | `issues` (`opened`) | Разбирает новое issue доверенного автора по скиллу `triage`: категория, следующий шаг, вопросы и связанные issue | Комментарий в issue, вкладка Actions |
 | `opencode-review.yml` | `pull_request` (`opened`, `synchronize`, `reopened`, `ready_for_review`) | Проверяет diff и CI по критериям из `REVIEW.md`, публикует ревью без правки кода | Комментарий в PR, вкладка Actions |
-| `opencode-audit.yml` | `schedule` (`17 9 * * 1`) и `workflow_dispatch` | Ищет TODO, FIXME и HACK и ведёт по ним issue | Issue аудита и summary запуска, вкладка Actions |
+| `opencode-audit.yml` | `schedule` (`17 9 * * 1`) и `workflow_dispatch` | Ищет TODO, FIXME и HACK и проверяет данные приложения по `APP_URL` | Issue аудита #13, summary и лог запуска, вкладка Actions |
 
 `opencode-triage.yml` запускается на `issues` (`opened`) только для доверенных авторов
 (`author_association`: `OWNER`, `MEMBER`, `COLLABORATOR`, кроме ботов). Issue с меткой `ready-for-agent` —
@@ -174,6 +174,18 @@ Workflow создаёт release PR с обновлённой версией в `
 (пропущенные и отменённые запуски не считаются), и пропускает ревью при достижении предела, выводя
 причину, head SHA и ссылку на лог в summary. Права задания ограничены чтением кода, Actions,
 checks и statuses и записью комментариев в issues и PR.
+
+`opencode-audit.yml` запускается по расписанию `17 9 * * 1` (каждый понедельник в 09:17 UTC) и вручную
+через `workflow_dispatch`. Job ограничен 15 минутами (установка OpenCode и skills — по 2 минуты, сбор отчёта — 2 минуты,
+запуск OpenCode — 7 минут), права ограничены `contents: read`, `issues: write`, `pull-requests: write`,
+а `concurrency: opencode-audit` с `cancel-in-progress: false` не допускает параллельных запусков. Адрес приложения
+берётся из переменной репозитория `APP_URL` (Settings → Secrets and variables → Actions → Variables): шаг
+`Collect app report` запрашивает `GET $APP_URL/health` и `GET $APP_URL/meeting-types`, сохраняет отчёт в
+`$RUNNER_TEMP/app-report.md`, выводит его в лог шага и в summary запуска. Агент проверяет TODO/FIXME/HACK в коде
+и данные приложения, затем записывает результат, включая отсутствие находок, в переиспользуемый issue-журнал
+[#13](https://github.com/mmaslova/ai-for-developers-project-387/issues/13) и возвращает краткий отчёт в summary.
+Пример успешного ручного прогона:
+[50841581900](https://github.com/mmaslova/ai-for-developers-project-387/actions/runs/50841581900).
 
 Для работы нужны секреты `OPENCODE_API_KEY` и `AGENT_GITHUB_TOKEN`. Комментарии и issue публикуются через
 `GITHUB_TOKEN`, а ветки и PR отправляются токеном `AGENT_GITHUB_TOKEN`; коммиты подписываются как `opencode-agent`.
