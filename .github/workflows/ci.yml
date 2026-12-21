@@ -32,4 +32,62 @@ jobs:
         run: npm --prefix frontend exec playwright install --with-deps chromium
 
       - name: Run quality gates
-        run: mise run check
+        id: quality_gates
+        env:
+          NO_COLOR: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          mise run check 2>&1 | tee ci-artifacts/quality-gates.log
+
+      - name: Prepare E2E artifact metadata
+        if: always()
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHECK_RESULT: ${{ steps.quality_gates.outcome }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p ci-artifacts
+          if [ -d frontend/test-results ]; then
+            cp -R frontend/test-results ci-artifacts/playwright-test-results
+          fi
+          e2e_status="not-run"
+          if [ -f ci-artifacts/quality-gates.log ]; then
+            if grep -qE '\[e2e\].*[0-9]+ passed' ci-artifacts/quality-gates.log \
+              && ! grep -qE '\[e2e\].*[0-9]+ failed' ci-artifacts/quality-gates.log; then
+              e2e_status="passed"
+            elif grep -qE '\[e2e\].*[0-9]+ failed' ci-artifacts/quality-gates.log; then
+              e2e_status="failed"
+            fi
+          fi
+          jq -n \
+            --arg head_sha "$HEAD_SHA" \
+            --arg result "$CHECK_RESULT" \
+            --arg e2e_result "$e2e_status" \
+            --arg event "$EVENT_NAME" \
+            --arg ref "$REF_NAME" \
+            --arg pr_number "$PR_NUMBER" \
+            --arg run_url "$RUN_URL" \
+            '{
+              head_sha: $head_sha,
+              result: $result,
+              e2e_result: $e2e_result,
+              event: $event,
+              ref: $ref,
+              pull_request: ($pr_number | if . == "" then null else tonumber end),
+              run_url: $run_url
+            }' > ci-artifacts/e2e-result.json
+          cat ci-artifacts/e2e-result.json
+
+      - name: Upload E2E result artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-result-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: error
+          retention-days: 14
